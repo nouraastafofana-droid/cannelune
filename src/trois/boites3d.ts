@@ -362,6 +362,16 @@ export class Boites3D {
   }
 
   /** Met les bonnes photos dans les boîtes ; ceux qui changent de sauce se soulèvent à peine. */
+  /** Opacité des photos des cannelés et de leurs ombres (1 : visibles). */
+  private voiler(a: number): void {
+    for (const m of this.modeles) {
+      for (const can of m.canneles) {
+        (can.photo.material as MeshBasicMaterial).opacity = a;
+        (can.ombre.material as MeshBasicMaterial).opacity = a * (can.sauce ? 1 : 0.45);
+      }
+    }
+  }
+
   /** Composer seulement : le cannelé qui attend sa sauce reste soulevé. */
   selectionner(i: number): void { this.choisi = i; }
 
@@ -395,6 +405,7 @@ export class Boites3D {
   ouvrir(): void {
     this.fermeture = -1;
     this.quandFerme = null;
+    this.voiler(1);
     for (const m of this.modeles) m.couvercle.rotation.x = -OUVERT;
   }
 
@@ -409,6 +420,10 @@ export class Boites3D {
       this.fermeture = Math.min(1, this.fermeture + dt / 0.55);
       const k = this.fermeture < 0.5 ? 2 * this.fermeture ** 2 : 1 - (-2 * this.fermeture + 2) ** 2 / 2;
       for (const m of this.modeles) m.couvercle.rotation.x = -OUVERT * (1 - k);
+      // les photos des cannelés dépassent du bord de la boîte : elles s'effacent pendant que le couvercle passe
+      // au-dessus d'elles, sinon on les voit à travers lui, comme s'il était transparent
+      const u = Math.min(1, Math.max(0, (k - 0.4) / 0.4));
+      this.voiler(1 - u * u * (3 - 2 * u));
       if (this.fermeture >= 1) { const f = this.quandFerme; this.quandFerme = null; this.fermeture = 2; f?.(); }
     }
     r.setScissorTest(true);

@@ -315,6 +315,13 @@
 .commande__ouvertes { position: relative; margin: 0 auto; width: calc(340 * var(--q)); }
 .commande__fermees { position: relative; margin: 0 auto; width: calc(300 * var(--q)); aspect-ratio: 2; }
 .commande__ouvertes[hidden], .commande__fermees[hidden] { display: none; }
+/* relais entre les boîtes en relief fermées et les photos des boîtes fermées */
+.commande__visuel { position: relative; }
+.en-relais .commande__ouvertes { pointer-events: none; animation: relais 0.3s ease-out both; }
+@media (max-width: 899px) {
+  .en-relais .commande__ouvertes { position: absolute; left: 0; right: 0; top: 32px; }
+}
+@keyframes relais { to { opacity: 0; } }
 .commande__texte { padding: 34px 24px 32px; }
 .commande__detail { margin: 14px 0 24px; color: var(--texte-sur-prune); }
 .commande__titre-ticket { margin-bottom: 20px; }

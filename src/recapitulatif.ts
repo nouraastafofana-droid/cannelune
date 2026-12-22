@@ -22,6 +22,8 @@ export function initRecapitulatif(magasin: Magasin): { brancher3D(f: (hote: HTML
   const detail = trouve('[data-recap-detail]');
   const ouvertes = trouve('[data-apercu]');
   const fermees = trouve('[data-fermees]');
+  const visuel = trouve('.commande__visuel');
+  let relais = 0;
   const avantCommande = trouve('[data-avant-commande]');
   const apresCommande = trouve('[data-apres-commande]');
   const numero = trouve('[data-ticket-numero]');
@@ -85,11 +87,26 @@ export function initRecapitulatif(magasin: Magasin): { brancher3D(f: (hote: HTML
       lieu.textContent = `À retirer ${r.lieu} dans 15 minutes`;
       contenu.textContent = `${r.contenu}. ${r.emballage}.`;
       if (!avant || !avant.numero) {
-        // en 3D : les couvercles se rabattent, puis la photo de la boîte fermée prend le relais
-        if (troisD && !ouvertes.hidden) troisD.fermer(() => { if (magasin.lire().numero === e.numero) montrerFermees(); });
-        else montrerFermees();
+        // en 3D : les couvercles se rabattent, puis les photos des boîtes fermées tombent
+        // pendant que les boîtes en relief fondent (0,3 s), sans image vide entre les deux
+        if (troisD && !ouvertes.hidden) {
+          troisD.fermer(() => {
+            if (magasin.lire().numero !== e.numero) return;
+            visuel.classList.add('en-relais');
+            fermees.hidden = false;
+            dessinerFermees(fermees, boites(e.boite.length), true);
+            const fin = () => {
+              visuel.classList.remove('en-relais');
+              if (magasin.lire().numero === e.numero) ouvertes.hidden = true;
+            };
+            clearTimeout(relais);
+            if (calme.actif) fin(); else relais = window.setTimeout(fin, 300);
+          });
+        } else montrerFermees();
       }
     } else {
+      clearTimeout(relais);
+      visuel.classList.remove('en-relais');
       ouvertes.hidden = false;
       fermees.hidden = true;
       troisD?.ouvrir();
