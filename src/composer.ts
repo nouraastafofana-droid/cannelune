@@ -4,6 +4,7 @@ import { boites, compter, poser, prendre, SAUCES, unir, varier, type Etat, type 
 import { INFOS } from './donnees';
 import { dessinerOuvertes, majPlace, type Ouvertes, type Plan } from './boites';
 import { annoncer, el, large, trouve } from './outils';
+import type { Boites3D } from './trois/boites3d';
 
 /** Le cadre de l'atelier, mesuré, à l'échelle de la maquette. */
 export function planAtelier(cadre: HTMLElement): Plan {
@@ -18,7 +19,7 @@ export function planAtelier(cadre: HTMLElement): Plan {
 
 const nomPlace = (i: number, s: Sauce | undefined) => (s ? `Cannelé ${i + 1}, ${s.toLowerCase()}` : 'Place libre, ajouter un cannelé');
 
-export function initComposer(magasin: Magasin): void {
+export function initComposer(magasin: Magasin): { brancher3D(f: (hote: HTMLElement) => Boites3D): void } {
   const liste = trouve('[data-pinceaux]');
   const enMain = trouve('[data-en-main]');
   const atelier = trouve('[data-atelier]');
@@ -44,6 +45,7 @@ export function initComposer(magasin: Magasin): void {
 
   // ----- les boîtes ouvertes -----
   let vue: Ouvertes | null = null;
+  let troisD: Boites3D | null = null;
   let cle = '';
   let focus = 0;
 
@@ -60,7 +62,7 @@ export function initComposer(magasin: Magasin): void {
     if (!plan.L) return;
     cle = `${boites(e.boite.length).join('+')}|${Math.round(plan.L)}|${plan.format}`;
     const avaitFocus = atelier.contains(document.activeElement);
-    vue = dessinerOuvertes(atelier, e, plan, true);
+    vue = dessinerOuvertes(atelier, e, plan, true, troisD);
     focus = Math.min(focus, vue.places.length - 1);
     etiqueter(e);
     if (avaitFocus) vue.places[focus]?.focus();
@@ -77,6 +79,7 @@ export function initComposer(magasin: Magasin): void {
     const nouvelle = `${boites(e.boite.length).join('+')}|${Math.round(plan.L)}|${plan.format}`;
     if (!vue || nouvelle !== cle) { dessine(e); return; }
     if (avant && avant.boite !== e.boite) {
+      troisD?.appliquer(e);
       vue.places.forEach((b, i) => {
         if (avant.boite[i] !== e.boite[i]) majPlace(b, e.boite[i], Boolean(avant.boite[i] && e.boite[i]));
       });
@@ -155,4 +158,11 @@ export function initComposer(magasin: Magasin): void {
   }).observe(atelier);
   large.ecouter(() => { cle = ''; rendu(magasin.lire()); });
   rendu(magasin.lire());
+  return {
+    brancher3D(f) {
+      troisD = f(atelier);
+      cle = '';
+      rendu(magasin.lire());
+    },
+  };
 }

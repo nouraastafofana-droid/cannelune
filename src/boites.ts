@@ -5,6 +5,7 @@ import { ajouter, boites, MAX, MIN, phraseBoites, quantite, retirer, type Etat, 
 import { INFOS } from './donnees';
 import { montreBoites, range, type Format, type Rangement } from './disposition';
 import { annoncer, el, large, place, trouve } from './outils';
+import type { Boites3D } from './trois/boites3d';
 
 const PHOTO = {
   grande: { src: '/images/boites/grande-prune.webp', alt: 'Boîte prune à anse lilas, pour ' },
@@ -70,10 +71,12 @@ export interface Ouvertes {
  * Dessine les boîtes ouvertes (dos, cannelés, avant) dans `cadre`.
  * Les places sont des boutons si `interactif`, de simples éléments sinon.
  */
-export function dessinerOuvertes(cadre: HTMLElement, e: Etat, plan: Plan, interactif: boolean): Ouvertes {
+export function dessinerOuvertes(cadre: HTMLElement, e: Etat, plan: Plan, interactif: boolean, troisD?: Boites3D | null): Ouvertes {
   const tailles = boites(e.boite.length);
-  const r = range(tailles, plan.L, plan.H, plan.max, plan.format, plan.echelle);
-  const dos = r.caisses.map((c) => {
+  // en 3D, les boîtes sont dessinées par three.js ; ici ne restent que les zones à toucher
+  const r = troisD ? troisD.disposer(e, plan.L, plan.H, plan.max, plan.format, plan.echelle) : range(tailles, plan.L, plan.H, plan.max, plan.format, plan.echelle);
+  cadre.classList.toggle('ouvertes--3d', Boolean(troisD));
+  const dos = troisD ? [] : r.caisses.map((c) => {
     const d = el('div', { class: 'caisse' }, el('img', { src: '/images/logo/cannelune-prune.svg', alt: '', width: 1212, height: 238 }));
     place(d, { x: c.x, y: c.y, w: c.w, h: c.h });
     d.style.setProperty('--bord', `${c.bord}px`);
@@ -99,12 +102,13 @@ export function dessinerOuvertes(cadre: HTMLElement, e: Etat, plan: Plan, intera
     place(b, { x: p.x, y: p.y, w: p.u, h: interactif ? p.prise : p.v });
     return b;
   });
-  const avants = r.caisses.map((c) => {
+  const avants = troisD ? [] : r.caisses.map((c) => {
     const a = el('div', { class: 'caisse__avant' });
     place(a, { x: c.x, y: c.fy, w: c.w, h: c.fh });
     return a;
   });
-  cadre.replaceChildren(...dos, ...places, ...avants);
+  const moteur = cadre.querySelector(':scope > .moteur-3d');
+  cadre.replaceChildren(...(moteur ? [moteur] : []), ...dos, ...places, ...avants);
   if (plan.H === Infinity || plan.format === 'telephone') cadre.style.height = `${r.haut}px`;
   else cadre.style.removeProperty('height');
   return { rangement: r, places };

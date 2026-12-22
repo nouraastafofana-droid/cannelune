@@ -3,6 +3,7 @@
 import { boites, choisirComptoir, commander, estComptoir, modifier, recapituler, type Etat, type Magasin } from './commande';
 import { dessinerFermees, dessinerOuvertes, type Plan } from './boites';
 import { annoncer, calme, large, trouve } from './outils';
+import type { Boites3D } from './trois/boites3d';
 
 function planApercu(cadre: HTMLElement, nb: number): Plan {
   const r = cadre.getBoundingClientRect();
@@ -14,7 +15,7 @@ function planApercu(cadre: HTMLElement, nb: number): Plan {
   return { L: r.width, H: Infinity, max: (nb > 1 ? 47 : 84) * s, format: 'telephone', echelle: s };
 }
 
-export function initRecapitulatif(magasin: Magasin): void {
+export function initRecapitulatif(magasin: Magasin): { brancher3D(f: (hote: HTMLElement) => Boites3D): void } {
   const section = trouve('[data-commande]');
   const comptoirs = [...document.querySelectorAll<HTMLButtonElement>('[data-comptoir]')];
   const titre = trouve('[data-recap-titre]');
@@ -54,13 +55,14 @@ export function initRecapitulatif(magasin: Magasin): void {
   });
 
   let cleOuvertes = '';
+  let troisD: Boites3D | null = null;
   const dessineOuvertes = (e: Etat, force = false) => {
     const plan = planApercu(ouvertes, boites(e.boite.length).length);
     if (!plan.L) return;
     const cle = `${e.boite.join(',')}|${Math.round(plan.L)}|${Math.round(plan.H)}|${plan.format}`;
     if (!force && cle === cleOuvertes) return;
     cleOuvertes = cle;
-    dessinerOuvertes(ouvertes, e, plan, false);
+    dessinerOuvertes(ouvertes, e, plan, false, troisD);
   };
 
   const rendu = (e: Etat, avant?: Etat) => {
@@ -73,14 +75,25 @@ export function initRecapitulatif(magasin: Magasin): void {
     const commande = e.numero > 0;
     avantCommande.hidden = commande;
     apresCommande.hidden = !commande;
-    ouvertes.hidden = commande;
-    fermees.hidden = !commande;
+    const montrerFermees = () => {
+      ouvertes.hidden = true;
+      fermees.hidden = false;
+      dessinerFermees(fermees, boites(e.boite.length), true);
+    };
     if (commande) {
       numero.textContent = String(e.numero);
       lieu.textContent = `À retirer ${r.lieu} dans 15 minutes`;
       contenu.textContent = `${r.contenu}. ${r.emballage}.`;
-      if (!avant || !avant.numero) dessinerFermees(fermees, boites(e.boite.length), true);
+      if (!avant || !avant.numero) {
+        // en 3D : les couvercles se rabattent, puis la photo de la boîte fermée prend le relais
+        if (troisD && !ouvertes.hidden) troisD.fermer(() => { if (magasin.lire().numero === e.numero) montrerFermees(); });
+        else montrerFermees();
+      }
     } else {
+      ouvertes.hidden = false;
+      fermees.hidden = true;
+      troisD?.ouvrir();
+      if (avant && avant.boite !== e.boite) troisD?.appliquer(e);
       dessineOuvertes(e);
     }
   };
@@ -95,4 +108,10 @@ export function initRecapitulatif(magasin: Magasin): void {
   }).observe(section);
   large.ecouter(() => dessineOuvertes(magasin.lire(), true));
   rendu(magasin.lire());
+  return {
+    brancher3D(f) {
+      troisD = f(ouvertes);
+      dessineOuvertes(magasin.lire(), true);
+    },
+  };
 }

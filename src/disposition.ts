@@ -80,8 +80,12 @@ export type Format = 'ordinateur' | 'telephone';
  * Range les boîtes ouvertes dans un cadre L × H : cherche la plus grande taille de cannelé u qui tient.
  * Sur téléphone, la boîte de 24 passe en 4 colonnes et 6 rangs, et le cadre prend la hauteur qu'il faut.
  */
-export function range(tailles: readonly TailleBoite[], L: number, H: number, max: number, format: Format, echelle = 1): Rangement {
-  const forme: Record<TailleBoite, [number, number]> = { 3: [3, 1], 6: [3, 2], 12: [4, 3], 24: format === 'telephone' ? [4, 6] : [6, 4] };
+/** Forme (colonnes, rangs) d'une boîte de chaque taille ; sur téléphone la boîte de 24 passe en 4 × 6. */
+export function forme(t: TailleBoite, format: Format): [number, number] {
+  return t === 24 ? (format === 'telephone' ? [4, 6] : [6, 4]) : t === 12 ? [4, 3] : t === 6 ? [3, 2] : [3, 1];
+}
+
+export function range(tailles: readonly TailleBoite[], L: number, H: number, max: number, format: Format, echelle = 1, rapport?: (colonnes: number, rangs: number) => number): Rangement {
   // comme la maquette : on descend de 2 px en 2 px, sans passer sous 30 px (à l'échelle du cadre)
   const pas = 2 * echelle, plancher = 30 * echelle;
   type B = { t: TailleBoite; c: number; l: number; w: number; h: number };
@@ -91,8 +95,10 @@ export function range(tailles: readonly TailleBoite[], L: number, H: number, max
   const essaie = (u: number): R[] => {
     const r: R[] = [];
     for (const t of tailles) {
-      const [c, l] = forme[t];
-      const b: B = { t, c, l, w: c * 0.92 * u + 0.18 * u, h: 0.5 * u + (l - 1) * 0.46 * u + 1.156 * u };
+      const [c, l] = forme(t, format);
+      const w = c * 0.92 * u + 0.18 * u;
+      // en 3D, la hauteur suit la projection réelle de la boîte (rapport hauteur / largeur)
+      const b: B = { t, c, l, w, h: rapport ? w * rapport(c, l) : 0.5 * u + (l - 1) * 0.46 * u + 1.156 * u };
       const d = r[r.length - 1];
       if (d && d.w + 0.4 * u + b.w <= L) {
         d.w += 0.4 * u + b.w;

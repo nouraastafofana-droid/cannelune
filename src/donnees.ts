@@ -13,7 +13,7 @@ export interface InfoSauce {
   planches: readonly [string, string] | null;
   /** place sur le globe (degrés), ordinateur puis téléphone ; Nature n'y est pas */
   globe: { ordinateur: readonly [number, number]; telephone: readonly [number, number] } | null;
-  /** teinte de la sauce pour la 3D */
+  /** teinte de la sauce pour la 3D : moyenne du centre de images/billes/*.webp, mesurée avec ImageMagick */
   teinte: string;
 }
 
@@ -21,12 +21,12 @@ const img = (dossier: string, cle: string) => `/images/${dossier}/${cle}.webp`;
 const planches = (cle: string) => [`/images/nappage/${cle}-1.webp`, `/images/nappage/${cle}-2.webp`] as const;
 
 export const INFOS: Record<Sauce, InfoSauce> = {
-  'Caramel au miso': { nom: 'Caramel au miso', cle: 'caramel', texte: 'Caramel au miso, versé tiède', pastille: img('billes', 'caramel'), boite: img('cannele-boite', 'caramel'), planches: planches('caramel'), globe: { ordinateur: [18, 62], telephone: [3, 60] }, teinte: '#b8641c' },
-  'Chocolat et piment fumé': { nom: 'Chocolat et piment fumé', cle: 'chocolat', texte: 'Chocolat noir et piment fumé', pastille: img('billes', 'chocolat'), boite: img('cannele-boite', 'chocolat'), planches: planches('chocolat'), globe: { ordinateur: [31, -50], telephone: [42, -52] }, teinte: '#3a1d14' },
-  'Framboise et Timut': { nom: 'Framboise et Timut', cle: 'framboise', texte: 'Framboise et poivre de Timut', pastille: img('billes', 'framboise'), boite: img('cannele-boite', 'framboise'), planches: planches('framboise'), globe: { ordinateur: [48, 50], telephone: [50, 52] }, teinte: '#a3173a' },
-  'Citron': { nom: 'Citron', cle: 'citron', texte: 'Crème de citron et ses zestes', pastille: img('billes', 'citron'), boite: img('cannele-boite', 'citron'), planches: planches('citron'), globe: { ordinateur: [-3, -68], telephone: [-6, -62] }, teinte: '#d9b326' },
-  'Pistache': { nom: 'Pistache', cle: 'pistache', texte: 'Crème de pistache torréfiée', pastille: img('billes', 'pistache'), boite: img('cannele-boite', 'pistache'), planches: planches('pistache'), globe: { ordinateur: [-33, -42], telephone: [-52, -46] }, teinte: '#7f9a3a' },
-  'Praliné sésame noir': { nom: 'Praliné sésame noir', cle: 'sesame', texte: 'Praliné au sésame noir grillé', pastille: img('billes', 'sesame'), boite: img('cannele-boite', 'sesame'), planches: planches('sesame'), globe: { ordinateur: [-22, 48], telephone: [-44, 46] }, teinte: '#2c2a2b' },
+  'Caramel au miso': { nom: 'Caramel au miso', cle: 'caramel', texte: 'Caramel au miso, versé tiède', pastille: img('billes', 'caramel'), boite: img('cannele-boite', 'caramel'), planches: planches('caramel'), globe: { ordinateur: [18, 62], telephone: [3, 60] }, teinte: '#a8642a' },
+  'Chocolat et piment fumé': { nom: 'Chocolat et piment fumé', cle: 'chocolat', texte: 'Chocolat noir et piment fumé', pastille: img('billes', 'chocolat'), boite: img('cannele-boite', 'chocolat'), planches: planches('chocolat'), globe: { ordinateur: [31, -50], telephone: [42, -52] }, teinte: '#4a2b21' },
+  'Framboise et Timut': { nom: 'Framboise et Timut', cle: 'framboise', texte: 'Framboise et poivre de Timut', pastille: img('billes', 'framboise'), boite: img('cannele-boite', 'framboise'), planches: planches('framboise'), globe: { ordinateur: [48, 50], telephone: [50, 52] }, teinte: '#9a213c' },
+  'Citron': { nom: 'Citron', cle: 'citron', texte: 'Crème de citron et ses zestes', pastille: img('billes', 'citron'), boite: img('cannele-boite', 'citron'), planches: planches('citron'), globe: { ordinateur: [-3, -68], telephone: [-6, -62] }, teinte: '#cfa63a' },
+  'Pistache': { nom: 'Pistache', cle: 'pistache', texte: 'Crème de pistache torréfiée', pastille: img('billes', 'pistache'), boite: img('cannele-boite', 'pistache'), planches: planches('pistache'), globe: { ordinateur: [-33, -42], telephone: [-52, -46] }, teinte: '#7d873f' },
+  'Praliné sésame noir': { nom: 'Praliné sésame noir', cle: 'sesame', texte: 'Praliné au sésame noir grillé', pastille: img('billes', 'sesame'), boite: img('cannele-boite', 'sesame'), planches: planches('sesame'), globe: { ordinateur: [-22, 48], telephone: [-44, 46] }, teinte: '#3f3c3a' },
   'Nature': { nom: 'Nature', cle: 'nature', texte: 'Nature, sans rien ajouter', pastille: img('cannele-boite', 'nature'), boite: img('cannele-boite', 'nature'), planches: null, globe: null, teinte: '#8a4a1c' },
 };
 
