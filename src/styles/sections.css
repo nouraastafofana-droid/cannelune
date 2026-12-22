@@ -18,7 +18,7 @@
 .accueil { overflow: hidden; touch-action: pan-y; }
 .accueil .cadre { padding-block: 28px 56px; }
 .accueil__logo { width: 100%; }
-.menu { display: flex; justify-content: center; gap: 32px; margin-top: 10px; }
+.menu { display: flex; justify-content: center; gap: clamp(16px, 6vw, 32px); margin-top: 10px; }
 .menu a { padding: 12px 0; text-decoration: none; }
 .accueil__cannele {
   position: relative;
