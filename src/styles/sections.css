@@ -117,6 +117,39 @@
   cursor: pointer;
 }
 .bouton-napper[aria-disabled='true'] { cursor: default; }
+
+/* Amélioration 3 : le bouton s'enfonce et reste enfoncé pendant la coulée, le chrome accroche la lumière */
+.chrome-bouton { position: relative; isolation: isolate; overflow: hidden; }
+.chrome-bouton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(104deg, transparent 38%, rgb(255 255 255 / 0.9) 49%, rgb(255 255 255 / 0.35) 53%, transparent 62%) no-repeat;
+  background-size: 260% 100%;
+  background-position: 100% 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.bouton-napper { position: relative; }
+.chrome-bouton.est-enfonce { box-shadow: 0 10px 14px -12px rgb(53 25 47 / 0.6); }
+.chrome-bouton.est-enfonce .bouton-napper {
+  transform: translateY(3px) scale(0.985);
+  box-shadow: inset 0 14px 18px -8px #6d3a66, inset 0 -6px 10px -6px #fff, inset 0 0 0 5px rgb(255 255 255 / 0.3), 0 6px 10px -8px rgb(53 25 47 / 0.6);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chrome-bouton { transition: box-shadow 0.12s ease-out; }
+  .bouton-napper { transition: transform 0.42s cubic-bezier(0.3, 1.8, 0.5, 1), box-shadow 0.3s ease-out; }
+  .chrome-bouton.est-enfonce .bouton-napper { transition-duration: 0.12s; transition-timing-function: ease-out; }
+  .bouton-napper:not([aria-disabled='true']):active { transform: translateY(2px) scale(0.99); transition-duration: 0.08s; }
+  .chrome-bouton.est-reflet::after { animation: reflet 0.9s cubic-bezier(0.45, 0, 0.4, 1); }
+}
+@keyframes reflet {
+  0% { opacity: 0; background-position: 100% 0; }
+  12% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { opacity: 0; background-position: 0% 0; }
+}
 .nappomatic .lien-etape { margin-top: 18px; }
 
 /* ================= Boîtes ================= */

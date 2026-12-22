@@ -20,6 +20,7 @@ export function initNappomatic(magasin: Magasin): void {
   const choix = trouve('[data-nappe-choix]');
   const nom = trouve('[data-nappe-nom]');
   const bouton = trouve<HTMLButtonElement>('[data-napper]');
+  const chrome = bouton.parentElement;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   canvas.width = 1080;
@@ -54,7 +55,18 @@ export function initNappomatic(magasin: Magasin): void {
     bouton.textContent = s === 'Nature' ? 'Servi nature' : fini ? 'Recommencer' : joue ? 'Nappage' : 'Napper';
     bouton.setAttribute('aria-disabled', String(s === 'Nature' || joue));
     scene.classList.toggle('est-en-cours', joue);
+    // le bouton reste enfoncé tant que la sauce coule, puis remonte avec un petit rebond
+    chrome?.classList.toggle('est-enfonce', joue);
   };
+
+  // le chrome accroche la lumière au moment de l'appui
+  const reflet = () => {
+    if (!chrome || calme.actif) return;
+    chrome.classList.remove('est-reflet');
+    void chrome.offsetWidth; // relance l'animation
+    chrome.classList.add('est-reflet');
+  };
+  chrome?.addEventListener('animationend', () => chrome.classList.remove('est-reflet'));
 
   const demarre = () => {
     debut = -1;
@@ -98,6 +110,7 @@ export function initNappomatic(magasin: Magasin): void {
     if (fini) { ctx.clearRect(0, 0, 1080, 1080); fini = false; libelle(); return; }
     joue = true;
     libelle();
+    reflet();
     if (feuilles && sauceChargee === s) demarre();
     else { attente = true; charge(s); }
   };
