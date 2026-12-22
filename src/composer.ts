@@ -73,6 +73,8 @@ export function initComposer(magasin: Magasin): { brancher3D(f: (hote: HTMLEleme
       p.bouton.setAttribute('aria-pressed', String(s === e.pinceau));
       const n = compter(e, s);
       p.combien.textContent = n ? String(n) : '';
+      // nom lu par les lecteurs d'écran : « Caramel au miso, 17 cannelés » plutôt que « Caramel au miso17 »
+      p.bouton.setAttribute('aria-label', n ? `${s}, ${n} cannelé${n > 1 ? 's' : ''}` : s);
     }
     enMain.textContent = e.pinceau;
     const plan = planAtelier(atelier);
