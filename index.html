@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cannelune, le cannelé nappé devant vous</title>
+<meta name="description" content="Cannelune, marque fictive de cannelés : un seul cannelé au rhum et à la vanille, six sauces versées devant vous et trois comptoirs du matin à la nuit.">
+<meta name="theme-color" content="#35192f">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Cannelune, le cannelé nappé devant vous">
+<meta property="og:description" content="Un seul cannelé, six sauces, trois comptoirs. Marque fictive créée pour un portfolio.">
+<meta property="og:image" content="/partage.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Le logo Cannelune et un cannelé à la croûte caramélisée sur papier lilas">
+<meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/polices/stoke-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/polices/fahkwang-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/images/cannele-pivot/vue-14.webp" as="image" fetchpriority="high">
+<script type="module" src="/src/main.ts"></script>
+</head>
+<body>
+<a class="evitement" href="#nappomatic">Aller au Nappomatic</a>
+
+<header class="accueil papier" id="accueil">
+  <div class="cadre">
+    <img class="accueil__logo" src="/images/logo/cannelune-prune.svg" alt="Cannelune" width="1212" height="238">
+    <nav class="menu" aria-label="Sections">
+      <a href="#sauces">Sauces</a>
+      <a href="#boites">Boîtes</a>
+      <a href="#adresses">Adresses</a>
+    </nav>
+    <div class="accueil__cannele" data-pivot>
+      <img src="/images/cannele-pivot/vue-14.webp" alt="Un cannelé nature à la croûte caramélisée" width="1100" height="997" fetchpriority="high" data-pivot-photo>
+      <canvas aria-hidden="true" data-pivot-canvas></canvas>
+    </div>
+    <div class="accueil__texte">
+      <h1 class="titre">Le cannelé se mange nature, ou nappé devant vous</h1>
+      <p class="accueil__intro">Nous n'en cuisons qu'une sorte, au rhum et à la vanille, jusqu'à ce que la croûte craque.</p>
+      <a class="bouton-plein" href="#nappomatic">Passer au Nappomatic</a>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="sauces" id="sauces" aria-labelledby="titre-sauces">
+  <div class="cadre">
+    <h2 class="titre sauces__titre" id="titre-sauces">Six sauces gravitent autour du même cannelé</h2>
+    <div class="globe" data-globe>
+      <canvas class="globe__fond" aria-hidden="true" data-globe-fond></canvas>
+      <img class="globe__gravure" src="/images/logo/gravure-claire.png" alt="Gravure d'un cannelé au centre du globe" width="831" height="969" loading="lazy" decoding="async">
+      <canvas class="globe__avant" aria-hidden="true" data-globe-avant></canvas>
+      <ul class="globe__billes" aria-label="Choisir une sauce pour le Nappomatic" data-globe-billes></ul>
+    </div>
+  </div>
+</section>
+
+<section class="nappomatic papier" id="nappomatic" aria-labelledby="titre-nappomatic">
+  <div class="cadre">
+    <h2 class="nappomatic__titre" id="titre-nappomatic">Nappomatic</h2>
+    <p class="nappomatic__intro">Choisissez une sauce, puis appuyez. Elle remplit le creux avant de déborder, en quatre secondes.</p>
+    <div class="nappomatic__scene" data-nappe-scene>
+      <img src="/images/nappage/nature.jpg" alt="Un cannelé nature, prêt à être nappé" width="720" height="720" loading="lazy" decoding="async" data-nappe-fond>
+      <canvas aria-hidden="true" data-nappe-canvas></canvas>
+    </div>
+    <div class="pastilles" role="group" aria-label="Choisir une sauce" data-nappe-choix></div>
+    <p class="nappomatic__sauce" aria-live="polite" data-nappe-nom>Caramel au miso, versé tiède</p>
+    <div class="chrome-bouton">
+      <button type="button" class="bouton-napper" data-napper>Napper</button>
+    </div>
+    <p class="lien-etape"><a href="#boites">Choisir le nombre</a></p>
+  </div>
+</section>
+
+<section class="boites papier lilas" id="boites" aria-labelledby="titre-boites">
+  <div class="cadre">
+    <h2 class="titre" id="titre-boites">La boîte s'adapte au nombre que vous choisissez</h2>
+    <div class="boites__vitrine" data-vitrine></div>
+    <div class="compteur">
+      <button type="button" class="compteur__bouton" aria-label="Retirer un cannelé" data-moins>−</button>
+      <output class="compteur__nombre" aria-live="polite" data-nombre>17</output>
+      <button type="button" class="compteur__bouton" aria-label="Ajouter un cannelé" data-plus>+</button>
+    </div>
+    <p class="boites__phrase" data-phrase-boites>Une boîte de 12 et une boîte de 6. Il reste une place, si vous en voulez un de plus.</p>
+    <p class="lien-etape"><a href="#composer">Composer ma commande</a></p>
+  </div>
+</section>
+
+<section class="composer papier" id="composer" aria-labelledby="titre-composer">
+  <div class="cadre">
+    <div class="composer__tete">
+      <h2 class="titre" id="titre-composer">Mélangez les sauces dans vos boîtes</h2>
+      <p>Prenez une sauce, puis touchez les cannelés à napper.<span class="seulement-ordinateur"> Gardez le clic enfoncé pour en napper plusieurs.</span></p>
+    </div>
+    <div class="pinceaux papier">
+      <div class="pinceaux__liste" role="group" aria-label="Sauce à poser" data-pinceaux></div>
+      <p class="pinceaux__en-main" aria-live="polite" data-en-main>Caramel au miso</p>
+    </div>
+    <div class="atelier" role="group" aria-label="Vos boîtes ouvertes, cannelé par cannelé" data-atelier></div>
+    <div class="composer__actions">
+      <button type="button" class="bouton-trait" data-varier>Un peu de tout</button>
+      <button type="button" class="bouton-trait" data-unir>Tout pareil</button>
+    </div>
+    <p class="lien-etape"><a href="#adresses">Choisir mon comptoir</a></p>
+  </div>
+</section>
+
+<section class="adresses papier" id="adresses" aria-labelledby="titre-adresses">
+  <div class="cadre">
+    <h2 class="titre adresses__titre" id="titre-adresses">Trois comptoirs se relaient du matin à la nuit</h2>
+    <p class="adresses__intro">Choisissez celui où vous passerez. Votre boîte y sera nappée à votre arrivée.</p>
+    <button type="button" class="comptoir comptoir--gare" aria-pressed="false" data-comptoir="gare">
+      <img src="/images/comptoirs/gare.webp" alt="Une voyageuse prend une boîte prune au comptoir de la gare, le matin" width="1376" height="768" loading="lazy" decoding="async">
+      <span class="comptoir__legende"><span class="comptoir__rond" aria-hidden="true"></span><span><span class="comptoir__nom">La Gare</span><span class="comptoir__ligne">Ouvert de 7&nbsp;h à 13&nbsp;h</span><span class="comptoir__ligne">Votre boîte est prête avant le train.</span></span></span>
+    </button>
+    <button type="button" class="comptoir comptoir--arcades" aria-pressed="true" data-comptoir="arcades">
+      <img src="/images/comptoirs/arcades.webp" alt="Le comptoir prune sous des arcades en pierre, en fin d'après-midi" width="1800" height="1005" loading="lazy" decoding="async">
+      <span class="comptoir__legende"><span class="comptoir__rond" aria-hidden="true"></span><span><span class="comptoir__nom">Les Arcades</span><span class="comptoir__ligne">Ouvert de 14&nbsp;h à 20&nbsp;h</span><span class="comptoir__ligne">Le comptoir où l'on regarde la sauce couler.</span></span></span>
+    </button>
+    <button type="button" class="comptoir comptoir--canal" aria-pressed="false" data-comptoir="canal">
+      <img src="/images/comptoirs/canal.webp" alt="Le comptoir éclairé au bord du canal, à la nuit tombée, un couple assis au bord de l'eau" width="2400" height="1340" loading="lazy" decoding="async">
+      <span class="comptoir__legende"><span class="comptoir__rond" aria-hidden="true"></span><span><span class="comptoir__nom">Le Canal</span><span class="comptoir__ligne">Ouvert de 18&nbsp;h à minuit</span><span class="comptoir__ligne">Les cannelés se mangent encore tièdes, au bord de l'eau.</span></span></span>
+    </button>
+  </div>
+</section>
+
+<section class="commande" id="commande" aria-labelledby="titre-commande" data-commande>
+  <div class="cadre">
+    <div class="commande__visuel papier lilas">
+      <div class="commande__ouvertes" role="img" aria-label="Vos boîtes ouvertes" data-apercu></div>
+      <div class="commande__fermees" hidden data-fermees></div>
+    </div>
+    <div class="commande__texte">
+      <div class="commande__annonce" aria-live="polite">
+        <div data-avant-commande>
+          <h2 class="titre" id="titre-commande" data-recap-titre>17 cannelés à retirer aux Arcades</h2>
+          <p class="commande__detail" data-recap-detail></p>
+        </div>
+        <div hidden data-apres-commande>
+          <h2 class="titre commande__titre-ticket">Montrez ce ticket au comptoir</h2>
+          <div class="ticket-cadre">
+            <div class="fente" aria-hidden="true"><div class="fente__trou"></div></div>
+            <div class="ticket-fenetre">
+              <div class="ticket papier festons" data-ticket>
+                <img class="ticket__logo" src="/images/logo/cannelune-prune.svg" alt="Cannelune" width="1212" height="238">
+                <p class="ticket__numero"><span class="visuellement-cache">Ticket numéro </span><span data-ticket-numero></span></p>
+                <p class="ticket__lieu" data-ticket-lieu></p>
+                <p class="ticket__contenu" data-ticket-contenu></p>
+                <img class="tampon" src="/images/logo/lune-prune.svg" alt="" width="165" height="238">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <button type="button" class="bouton-blanc" data-commander>Passer commande</button>
+      <p class="mention">Cannelune est une marque fictive, créée pour un portfolio. Images générées par IA, aucune commande n'est transmise.</p>
+    </div>
+  </div>
+</section>
+</main>
+</body>
+</html>

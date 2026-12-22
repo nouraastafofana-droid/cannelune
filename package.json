@@ -8,7 +8,9 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:parcours": "playwright test",
+    "captures": "node outils/captures.mjs captures-recette 360 390 430 768 820 1024 1440 1920"
   },
   "dependencies": {
     "three": "0.188.0"
