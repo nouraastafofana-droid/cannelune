@@ -282,6 +282,8 @@ export class Boites3D {
   private lacet = 0;
   private tang = 0;
   private souris: [number, number] = [0, 0];
+  /** le cannelé qui attend sa sauce reste un peu soulevé (-1 : aucun) */
+  private choisi = -1;
   private fermeture = -1; // 0 → 1 pendant que les couvercles se rabattent
   private quandFerme: (() => void) | null = null;
   private desinscrire: () => void;
@@ -360,6 +362,9 @@ export class Boites3D {
   }
 
   /** Met les bonnes photos dans les boîtes ; ceux qui changent de sauce se soulèvent à peine. */
+  /** Composer seulement : le cannelé qui attend sa sauce reste soulevé. */
+  selectionner(i: number): void { this.choisi = i; }
+
   appliquer(e: Etat, animer = true): void {
     const tx = photos();
     let i = 0;
@@ -408,10 +413,11 @@ export class Boites3D {
     }
     r.setScissorTest(true);
     const pr = 1;
+    let n = 0;
     for (const m of this.modeles) {
       for (const can of m.canneles) {
         if (can.leve > 0) can.leve = Math.max(0, can.leve - dt / 0.36);
-        const h = Math.sin(can.leve * Math.PI) * 0.09;
+        const h = Math.max(Math.sin(can.leve * Math.PI) * 0.09, n++ === this.choisi ? 0.07 : 0);
         can.photo.position.y = h;
         can.ombre.scale.setScalar(1 - h * 1.5);
       }

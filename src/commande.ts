@@ -14,6 +14,8 @@ export const SAUCES = [
 export type Sauce = (typeof SAUCES)[number];
 export type Comptoir = 'gare' | 'arcades' | 'canal';
 export type TailleBoite = 3 | 6 | 12 | 24;
+/** « Une seule sauce » (une) ou « Un peu de tout » (mix) */
+export type Mode = 'une' | 'mix';
 
 export const MIN = 1;
 export const MAX = 50;
@@ -30,8 +32,14 @@ export interface Etat {
   readonly pinceau: Sauce;
   /** la sauce montrée au Nappomatic */
   readonly sauce: Sauce;
-  /** vrai dès que le visiteur a composé lui-même */
-  readonly touche: boolean;
+  /** « Une seule sauce » : la sauce en main nappe tout ; « Un peu de tout » : cannelé par cannelé */
+  readonly mode: Mode;
+  /** cannelé sélectionné qui attend sa sauce (-1 : aucun) */
+  readonly choisi: number;
+  /** vrai quand la répartition vient de « Un peu de tout » (pour le texte d'aide) */
+  readonly melange: boolean;
+  /** nombre de répartitions déjà proposées : chacune diffère de la précédente */
+  readonly tirage: number;
   readonly comptoir: Comptoir;
   /** numéro du ticket, 0 tant que rien n'est commandé */
   readonly numero: number;
@@ -46,7 +54,10 @@ export function etatInitial(): Etat {
     boite: Array<Sauce>(DEPART).fill(SAUCE_DEPART),
     pinceau: SAUCE_DEPART,
     sauce: SAUCE_DEPART,
-    touche: false,
+    mode: 'une',
+    choisi: -1,
+    melange: false,
+    tirage: 0,
     comptoir: 'arcades',
     numero: 0,
   };
@@ -54,11 +65,14 @@ export function etatInitial(): Etat {
 
 // ---------- actions : chacune rend un nouvel état, jamais une modification en place ----------
 
-/** Au Nappomatic. Tant que la composition n'a pas été touchée, la sauce remplit toutes les boîtes. */
+/** Au Nappomatic. En « Une seule sauce », la sauce remplit toutes les boîtes ; sinon elle passe seulement en main. */
 export function choisirSauce(e: Etat, s: Sauce): Etat {
   if (!estSauce(s)) return e;
-  return { ...e, sauce: s, pinceau: s, boite: e.touche ? e.boite : e.boite.map(() => s), numero: 0 };
+  return { ...e, sauce: s, pinceau: s, boite: e.mode === 'une' ? e.boite.map(() => s) : e.boite, numero: 0 };
 }
+
+/** Le cannelé sélectionné, s'il existe encore. */
+const garde = (choisi: number, n: number): number => (choisi < n ? choisi : -1);
 
 /** Ajouter un cannelé lui donne la sauce en main. */
 export function ajouter(e: Etat): Etat {
@@ -69,7 +83,7 @@ export function ajouter(e: Etat): Etat {
 /** Retirer enlève le dernier. */
 export function retirer(e: Etat): Etat {
   if (e.boite.length <= MIN) return e;
-  return { ...e, boite: e.boite.slice(0, -1), numero: 0 };
+  return { ...e, boite: e.boite.slice(0, -1), choisi: garde(e.choisi, e.boite.length - 1), numero: 0 };
 }
 
 /** Fixe directement le nombre (borné), en complétant avec la sauce en main. */
@@ -77,30 +91,77 @@ export function fixerNombre(e: Etat, n: number): Etat {
   const m = borne(n);
   if (m === e.boite.length) return e;
   const boite = m < e.boite.length ? e.boite.slice(0, m) : [...e.boite, ...Array<Sauce>(m - e.boite.length).fill(e.pinceau)];
-  return { ...e, boite, numero: 0 };
+  return { ...e, boite, choisi: garde(e.choisi, m), numero: 0 };
 }
 
+/**
+ * Toucher une sauce de la liste.
+ * « Une seule sauce » : elle nappe tous les cannelés.
+ * « Un peu de tout » : elle passe en main sans rien changer, sauf si un cannelé attend sa sauce : elle s'applique à lui seul.
+ */
 export function prendre(e: Etat, s: Sauce): Etat {
-  if (!estSauce(s) || s === e.pinceau) return e;
+  if (!estSauce(s)) return e;
+  if (e.mode === 'une') {
+    if (s === e.pinceau && e.boite.every((x) => x === s)) return e;
+    return { ...e, pinceau: s, boite: e.boite.map(() => s), numero: 0 };
+  }
+  if (e.choisi >= 0) {
+    const i = e.choisi;
+    return { ...e, pinceau: s, choisi: -1, boite: e.boite.map((x, k) => (k === i ? s : x)), numero: e.boite[i] === s ? e.numero : 0 };
+  }
+  if (s === e.pinceau) return e;
   return { ...e, pinceau: s };
 }
 
-/** Toucher un cannelé lui donne la sauce en main ; toucher une place vide en ajoute un. */
+/**
+ * Toucher un cannelé. Une place vide en ajoute un.
+ * En « Une seule sauce », on passe en « Un peu de tout » sans rien mélanger : le cannelé est sélectionné et attend sa sauce.
+ * Tant qu'un cannelé attend, en toucher un autre déplace la sélection. Sinon, le cannelé prend la sauce en main.
+ */
 export function poser(e: Etat, i: number): Etat {
   if (!Number.isInteger(i) || i < 0) return e;
   if (i >= e.boite.length) return i < capacite(e.boite.length) ? ajouter(e) : e;
+  if (e.mode === 'une') return { ...e, mode: 'mix', choisi: i, melange: false };
+  if (e.choisi >= 0) return e.choisi === i ? e : { ...e, choisi: i };
   if (e.boite[i] === e.pinceau) return e;
-  return { ...e, boite: e.boite.map((x, k) => (k === i ? e.pinceau : x)), touche: true, numero: 0 };
+  return { ...e, boite: e.boite.map((x, k) => (k === i ? e.pinceau : x)), numero: 0 };
 }
 
-/** « Un peu de tout » alterne les sept choix. */
-export function varier(e: Etat): Etat {
-  return { ...e, boite: e.boite.map((_, i) => SAUCES[i % SAUCES.length] as Sauce), touche: true, numero: 0 };
+/**
+ * Une répartition des sept choix, différente à chaque tirage :
+ * le 0 alterne dans l'ordre (caramel, chocolat, framboise…), les suivants décalent le départ et changent le pas.
+ */
+export function repartir(n: number, tirage: number): Sauce[] {
+  const k = Math.max(0, Math.trunc(tirage));
+  const pas = 1 + (Math.floor(k / SAUCES.length) % (SAUCES.length - 1));
+  const depart = k % SAUCES.length;
+  return Array.from({ length: borne(n) }, (_, i) => SAUCES[(depart + i * pas) % SAUCES.length] as Sauce);
 }
 
-/** « Tout pareil » met la sauce en main partout. */
-export function unir(e: Etat): Etat {
-  return { ...e, boite: e.boite.map(() => e.pinceau), touche: true, numero: 0 };
+/** Choisir (ou rechoisir) « Un peu de tout » : répartit les sept choix aussitôt, autrement à chaque fois. */
+export function melanger(e: Etat): Etat {
+  return { ...e, mode: 'mix', choisi: -1, melange: true, boite: repartir(e.boite.length, e.tirage), tirage: e.tirage + 1, numero: 0 };
+}
+
+/** Choisir un mode. Revenir à « Une seule sauce » nappe tout avec la sauce en main. */
+export function choisirMode(e: Etat, m: Mode): Etat {
+  if (m === 'mix') return e.mode === 'mix' ? e : melanger(e);
+  if (m !== 'une' || e.mode === 'une') return e;
+  return { ...e, mode: 'une', choisi: -1, melange: false, boite: e.boite.map(() => e.pinceau), numero: 0 };
+}
+
+export const AIDE = {
+  une: 'Touchez une sauce, toute la commande la suit.',
+  melange: 'On a mélangé pour vous. Pour changer, prenez une sauce et touchez un cannelé.',
+  choisi: 'Ce cannelé attend sa sauce : touchez celle que vous voulez.',
+  mix: 'Prenez une sauce, puis touchez les cannelés à napper.',
+} as const;
+
+/** Le texte d'aide sous le choix du mode. */
+export function aide(e: Etat): string {
+  if (e.mode === 'une') return AIDE.une;
+  if (e.choisi >= 0) return AIDE.choisi;
+  return e.melange ? AIDE.melange : AIDE.mix;
 }
 
 export function choisirComptoir(e: Etat, c: Comptoir): Etat {

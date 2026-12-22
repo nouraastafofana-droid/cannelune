@@ -182,7 +182,22 @@
 
 /* ================= Composer ================= */
 .composer .cadre { padding-block: 52px 36px; }
-.composer__tete p { margin: 12px 0 8px; }
+.modes { display: flex; margin: 16px 0 0; padding: 0; border: 0; }
+.mode { flex: 1; cursor: pointer; }
+.mode span {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 48px; padding: 0 6px;
+  border: 1px solid var(--prune);
+  font: 500 clamp(14px, 4.1vw, 17px)/1.2 var(--fahkwang);
+  white-space: nowrap;
+  transition: background-color 0.2s, color 0.2s;
+}
+.mode:first-of-type span { border-radius: 4px 0 0 4px; }
+.mode:last-of-type span { border-left: 0; border-radius: 0 4px 4px 0; }
+.mode:hover span { background: rgb(53 25 47 / 0.06); }
+.mode input:checked + span { background: var(--prune); color: var(--texte-sur-prune); }
+.mode input:focus-visible + span { outline: 3px solid var(--prune); outline-offset: 3px; }
+.composer__aide { margin: 10px 0 4px; min-height: 3em; }
 .pinceaux {
   position: sticky;
   top: 0;
@@ -223,8 +238,6 @@
   -webkit-user-select: none;
   touch-action: manipulation;
 }
-.composer__actions { display: flex; gap: 12px; }
-.composer__actions .bouton-trait { flex: 1; }
 .composer .lien-etape { margin-top: 16px; }
 
 /* boîtes ouvertes (atelier et récapitulatif) : dos, cannelés, avant */
@@ -254,6 +267,9 @@
 .place img, .place__vide { position: absolute; left: 0; top: 0; pointer-events: none; max-width: none; }
 .place__vide { border-radius: 50%; background: rgb(53 25 47 / 0.16); }
 .place:focus-visible { outline-offset: -2px; }
+/* le cannelé qui attend sa sauce */
+.place.est-choisi { outline: 3px dashed var(--prune); outline-offset: 1px; border-radius: 14px; }
+.place.est-choisi:focus-visible { outline-style: solid; }
 .place.est-pose img { animation: pose 0.32s ease-out; }
 @media (prefers-reduced-motion: reduce) { .place.est-pose img { animation: none; } }
 @keyframes pose { 0% { transform: translateY(0); } 40% { transform: translateY(-6%); } 100% { transform: none; } }
@@ -497,13 +513,14 @@
   .composer .cadre {
     display: grid;
     grid-template-columns: calc(80 * var(--p)) minmax(330px, calc(460 * var(--p))) minmax(0, calc(820 * var(--p))) 1fr;
-    grid-template-rows: repeat(4, auto) 1fr;
+    grid-template-rows: repeat(5, auto) 1fr;
     min-height: calc(900 * var(--p));
     padding: calc(96 * var(--p)) 0 24px;
     align-items: start;
   }
   .composer .cadre > :not(.atelier) { grid-column: 2; max-width: 400px; }
-  .composer__tete p { margin: 22px 0 0; }
+  .modes { margin-top: 26px; }
+  .composer__aide { margin: 14px 0 0; min-height: 0; }
   .pinceaux { position: static; margin: 22px 0 0 -10px; padding: 0; background: none; }
   .pinceaux__liste { flex-direction: column; width: 400px; max-width: 100%; }
   .pinceau {
@@ -522,8 +539,6 @@
   .pinceau__combien { height: auto; font: 400 22px/1 var(--stoke); }
   .pinceau:hover { background: rgb(53 25 47 / 0.05); }
   .pinceaux__en-main { display: none; }
-  .composer__actions { margin-top: 22px; }
-  .composer__actions .bouton-trait { flex: none; white-space: nowrap; min-height: 0; padding: 13px 20px; }
   .composer .lien-etape { margin-top: 22px; }
   .atelier {
     grid-column: 3; grid-row: 1 / -1;

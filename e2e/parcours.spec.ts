@@ -89,26 +89,48 @@ test('nombres, boîtes, places libres et accords', async ({ page }) => {
   await expect(nombre(page)).toHaveText('1');
 });
 
-test('composer : un cannelé, place vide, « Un peu de tout », « Tout pareil »', async ({ page, isMobile }, info) => {
+test('composer : une seule sauce, un peu de tout, un cannelé, place vide', async ({ page, isMobile }, info) => {
   const atelier = page.locator('[data-atelier]');
+  const sauces = page.getByRole('group', { name: 'Sauce à poser' });
+  const detail = page.locator('[data-recap-detail]');
+  const mode = (nom: string) => page.locator('label.mode', { hasText: nom });
   await atelier.scrollIntoViewIfNeeded();
-  await page.getByRole('group', { name: 'Sauce à poser' }).getByRole('button', { name: /Citron/ }).click();
+  // « Une seule sauce » au départ : toucher une sauce nappe tout
+  await expect(page.getByRole('radio', { name: 'Une seule sauce' })).toBeChecked();
+  await expect(page.locator('[data-aide]')).toHaveText('Touchez une sauce, toute la commande la suit.');
+  await sauces.getByRole('button', { name: /Citron/ }).click();
+  await expect(detail).toHaveText('17 citron. Une boîte de 12 et une boîte de 6, nappage sur place.');
+  // toucher un cannelé passe en « Un peu de tout » sans mélanger ; la sauce suivante ne nappe que lui
   await atelier.getByRole('button', { name: /^Cannelé 1,/ }).click();
-  await expect(atelier.getByRole('button', { name: 'Cannelé 1, citron' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Un peu de tout' })).toBeChecked();
+  await expect(atelier.getByRole('button', { name: 'Cannelé 1, citron, attend sa sauce' })).toBeVisible();
+  await expect(detail).toHaveText('17 citron. Une boîte de 12 et une boîte de 6, nappage sur place.');
+  await sauces.getByRole('button', { name: /Pistache/ }).click();
+  await expect(atelier.getByRole('button', { name: 'Cannelé 1, pistache' })).toBeVisible();
+  await expect(detail).toHaveText('16 citron et 1 pistache. Une boîte de 12 et une boîte de 6, nappage sur place.');
+  // ajouter un cannelé lui donne la sauce en main
   await atelier.getByRole('button', { name: 'Place libre, ajouter un cannelé' }).click();
   await expect(nombre(page)).toHaveText('18');
-  await expect(atelier.getByRole('button', { name: 'Cannelé 18, citron' })).toBeVisible();
-  await page.getByRole('button', { name: 'Un peu de tout' }).click();
-  await expect(page.locator('[data-recap-detail]')).toHaveText('3 caramel au miso, 3 chocolat et piment fumé, 3 framboise et Timut, 3 citron, 2 pistache, 2 praliné sésame noir et 2 nature. Une boîte de 12 et une boîte de 6, nappage sur place.');
-  // le Nappomatic ne change plus les boîtes, seulement la sauce en main
-  await page.getByRole('group', { name: 'Choisir une sauce' }).getByRole('button', { name: 'Pistache' }).click();
-  await expect(page.locator('[data-recap-detail]')).toContainText('3 caramel au miso');
-  await page.getByRole('button', { name: 'Tout pareil' }).click();
-  await expect(page.locator('[data-recap-detail]')).toHaveText('18 pistache. Une boîte de 12 et une boîte de 6, nappage sur place.');
+  await expect(atelier.getByRole('button', { name: 'Cannelé 18, pistache' })).toBeVisible();
+  // en « Un peu de tout », le Nappomatic ne change que la sauce en main
+  await page.getByRole('group', { name: 'Choisir une sauce' }).getByRole('button', { name: 'Framboise et Timut' }).click();
+  await expect(detail).toHaveText('16 citron et 2 pistache. Une boîte de 12 et une boîte de 6, nappage sur place.');
+  // choisir « Un peu de tout » répartit les sept choix, rappuyer propose une autre répartition
+  await mode('Un peu de tout').click();
+  await expect(detail).toHaveText('3 caramel au miso, 3 chocolat et piment fumé, 3 framboise et Timut, 3 citron, 2 pistache, 2 praliné sésame noir et 2 nature. Une boîte de 12 et une boîte de 6, nappage sur place.');
+  await expect(page.locator('[data-aide]')).toContainText('On a mélangé pour vous. Pour changer, prenez une sauce et touchez un cannelé.');
+  await mode('Un peu de tout').click();
+  await expect(detail).not.toHaveText(/^3 caramel au miso, 3 chocolat/);
+  // revenir à « Une seule sauce » nappe tout avec la sauce en main
+  await mode('Une seule sauce').click();
+  await expect(detail).toHaveText('18 framboise et Timut. Une boîte de 12 et une boîte de 6, nappage sur place.');
 
   if (info.project.name === 'ordinateur' && !isMobile) {
     // plusieurs en glissant, clic enfoncé
-    await page.getByRole('group', { name: 'Sauce à poser' }).getByRole('button', { name: /Framboise/ }).click();
+    await sauces.getByRole('button', { name: /Pistache/ }).click();
+    await atelier.getByRole('button', { name: /^Cannelé 1,/ }).click();
+    await sauces.getByRole('button', { name: /Pistache/ }).click();
+    await sauces.getByRole('button', { name: /Framboise/ }).click();
     await atelier.scrollIntoViewIfNeeded();
     const a = await atelier.getByRole('button', { name: /^Cannelé 1,/ }).boundingBox();
     const b = await atelier.getByRole('button', { name: /^Cannelé 4,/ }).boundingBox();
@@ -117,28 +139,38 @@ test('composer : un cannelé, place vide, « Un peu de tout », « Tout pareil �
     await page.mouse.down();
     await page.mouse.move(b.x + b.width / 2, b.y + b.height - 6, { steps: 12 });
     await page.mouse.up();
-    await expect(page.locator('[data-recap-detail]')).toHaveText('4 framboise et Timut et 14 pistache. Une boîte de 12 et une boîte de 6, nappage sur place.');
+    await expect(detail).toHaveText('4 framboise et Timut et 14 pistache. Une boîte de 12 et une boîte de 6, nappage sur place.');
   }
 });
 
 test('composer au clavier', async ({ page }) => {
   const atelier = page.locator('[data-atelier]');
+  const detail = page.locator('[data-recap-detail]');
   await atelier.scrollIntoViewIfNeeded();
+  // les modes sont de vrais boutons radio : les flèches passent de l'un à l'autre
+  await page.getByRole('radio', { name: 'Une seule sauce' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('radio', { name: 'Un peu de tout' })).toBeChecked();
+  await expect(detail).toContainText('3 caramel au miso, 3 chocolat et piment fumé');
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByRole('radio', { name: 'Une seule sauce' })).toBeChecked();
+  await expect(detail).toHaveText('17 caramel au miso. Une boîte de 12 et une boîte de 6, nappage sur place.');
   await page.getByRole('group', { name: 'Sauce à poser' }).getByRole('button', { name: /Nature/ }).focus();
   await page.keyboard.press('Enter');
+  await expect(detail).toHaveText('17 nature. Une boîte de 12 et une boîte de 6, nappage sur place.');
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Cannelé 1, caramel au miso' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Cannelé 1, nature' })).toBeFocused();
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('button', { name: 'Cannelé 2, caramel au miso' })).toBeFocused();
-  await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: 'Cannelé 2, nature' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Cannelé 2, nature, attend sa sauce' })).toBeFocused();
   await page.keyboard.press('End');
   await expect(page.getByRole('button', { name: 'Place libre, ajouter un cannelé' })).toBeFocused();
 });
 
 test('les trois comptoirs, commande, ticket et modification', async ({ page }) => {
   const s = surveiller(page);
-  await page.getByRole('button', { name: 'Un peu de tout' }).click();
+  await page.locator('label.mode', { hasText: 'Un peu de tout' }).click();
   const detail = await page.locator('[data-recap-detail]').textContent();
   for (const [nom, lieu] of [['La Gare', 'à la Gare'], ['Les Arcades', 'aux Arcades'], ['Le Canal', 'au Canal']] as const) {
     await page.getByRole('button', { name: new RegExp(nom) }).click();

@@ -1,6 +1,6 @@
 // Composer : on répartit les sauces cannelé par cannelé dans les boîtes ouvertes.
 
-import { boites, compter, poser, prendre, SAUCES, unir, varier, type Etat, type Magasin, type Sauce } from './commande';
+import { aide, boites, choisirMode, compter, melanger, poser, prendre, SAUCES, type Etat, type Magasin, type Mode, type Sauce } from './commande';
 import { INFOS } from './donnees';
 import { dessinerOuvertes, majPlace, type Ouvertes, type Plan } from './boites';
 import { annoncer, el, large, trouve } from './outils';
@@ -17,7 +17,8 @@ export function planAtelier(cadre: HTMLElement): Plan {
   return { L: r.width, H: Infinity, max: 112 * s, format: 'telephone', echelle: s };
 }
 
-const nomPlace = (i: number, s: Sauce | undefined) => (s ? `Cannelé ${i + 1}, ${s.toLowerCase()}` : 'Place libre, ajouter un cannelé');
+const nomPlace = (i: number, s: Sauce | undefined, choisi = false) =>
+  s ? `Cannelé ${i + 1}, ${s.toLowerCase()}${choisi ? ', attend sa sauce' : ''}` : 'Place libre, ajouter un cannelé';
 
 export function initComposer(magasin: Magasin): { brancher3D(f: (hote: HTMLElement) => Boites3D): void } {
   const liste = trouve('[data-pinceaux]');
@@ -37,11 +38,21 @@ export function initComposer(magasin: Magasin): { brancher3D(f: (hote: HTMLEleme
     pinceaux.set(s, { bouton, combien });
   }
 
-  trouve('[data-varier]').addEventListener('click', () => { magasin.agir(varier); annoncer('Un peu de tout : les sept choix alternent.'); });
-  trouve('[data-unir]').addEventListener('click', () => {
-    magasin.agir(unir);
-    annoncer(`Tout pareil : ${magasin.lire().pinceau.toLowerCase()} partout.`);
-  });
+  // ----- les deux modes : de vrais boutons radio, donc flèches et lecteurs d'écran sans rien ajouter -----
+  const aideEl = trouve('[data-aide]');
+  const modes = [...document.querySelectorAll<HTMLInputElement>('[data-mode]')];
+  for (const r of modes) {
+    // le clic arrive avant le changement : si « Un peu de tout » était déjà coché, c'est un rappui → autre répartition
+    r.addEventListener('click', () => { if (r.value === 'mix' && magasin.lire().mode === 'mix') magasin.agir(melanger); });
+    r.addEventListener('change', () => { if (r.checked) magasin.agir((e) => choisirMode(e, r.value as Mode)); });
+  }
+  const ecrireAide = (e: Etat) => {
+    const texte = aide(e);
+    // en mode cannelé par cannelé, sur ordinateur, on rappelle qu'on peut glisser
+    const glisser = e.mode === 'mix' && e.choisi < 0 ? el('span', { class: 'seulement-ordinateur', text: ' Gardez le clic enfoncé pour en napper plusieurs.' }) : '';
+    if (aideEl.firstChild?.textContent === texte && aideEl.childNodes.length === (glisser ? 2 : 1)) return;
+    aideEl.replaceChildren(texte, glisser);
+  };
 
   // ----- les boîtes ouvertes -----
   let vue: Ouvertes | null = null;
@@ -51,8 +62,10 @@ export function initComposer(magasin: Magasin): { brancher3D(f: (hote: HTMLEleme
 
   const etiqueter = (e: Etat) => {
     if (!vue) return;
+    troisD?.selectionner(e.choisi);
     vue.places.forEach((b, i) => {
-      b.setAttribute('aria-label', nomPlace(i, e.boite[i]));
+      b.setAttribute('aria-label', nomPlace(i, e.boite[i], i === e.choisi));
+      b.classList.toggle('est-choisi', i === e.choisi);
       b.tabIndex = i === focus ? 0 : -1;
     });
   };
@@ -77,6 +90,8 @@ export function initComposer(magasin: Magasin): { brancher3D(f: (hote: HTMLEleme
       p.bouton.setAttribute('aria-label', n ? `${s}, ${n} cannelé${n > 1 ? 's' : ''}` : s);
     }
     enMain.textContent = e.pinceau;
+    for (const r of modes) r.checked = r.value === e.mode;
+    ecrireAide(e);
     const plan = planAtelier(atelier);
     const nouvelle = `${boites(e.boite.length).join('+')}|${Math.round(plan.L)}|${plan.format}`;
     if (!vue || nouvelle !== cle) { dessine(e); return; }
@@ -85,8 +100,8 @@ export function initComposer(magasin: Magasin): { brancher3D(f: (hote: HTMLEleme
       vue.places.forEach((b, i) => {
         if (avant.boite[i] !== e.boite[i]) majPlace(b, e.boite[i], Boolean(avant.boite[i] && e.boite[i]));
       });
-      etiqueter(e);
     }
+    etiqueter(e);
   };
 
   // ----- toucher, glisser, clavier -----
@@ -148,7 +163,7 @@ export function initComposer(magasin: Magasin): { brancher3D(f: (hote: HTMLEleme
   });
 
   magasin.ecouter((e, avant) => {
-    if (e.boite !== avant.boite || e.pinceau !== avant.pinceau) rendu(e, avant);
+    if (e.boite !== avant.boite || e.pinceau !== avant.pinceau || e.mode !== avant.mode || e.choisi !== avant.choisi || e.melange !== avant.melange) rendu(e, avant);
   });
   let largeur = 0;
   new ResizeObserver(([x]) => {
