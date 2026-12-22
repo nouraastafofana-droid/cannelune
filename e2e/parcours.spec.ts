@@ -49,8 +49,10 @@ test('les six sauces et « Nature » au Nappomatic, nappage jusqu’au bout', as
 
 test('le globe choisit une sauce et mène au Nappomatic', async ({ page }) => {
   await page.locator('#sauces').scrollIntoViewIfNeeded();
-  // le globe 3D se balance : la bille n'est jamais « immobile » pour Playwright, on clique sans attendre
-  await page.locator('[data-globe-billes]').getByRole('button', { name: 'Pistache' }).click({ force: true });
+  // le globe 3D tourne : la bille peut être à l'arrière. Le focus clavier la ramène devant, puis Entrée
+  const pistache = page.locator('[data-globe-billes]').getByRole('button', { name: 'Pistache' });
+  await pistache.focus();
+  await page.keyboard.press('Enter');
   await expect(page.locator('[data-nappe-nom]')).toHaveText('Crème de pistache torréfiée');
   await expect(page.locator('#titre-nappomatic')).toBeFocused();
   // tant que rien n'est composé, la sauce remplit toutes les boîtes

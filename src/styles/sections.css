@@ -593,6 +593,26 @@
 .globe--3d .bille { transition: opacity 0.2s linear; }
 .globe--3d .bille.est-derriere { pointer-events: none; }
 .globe--3d .bille button:focus-visible { outline-offset: 4px; }
+/* billes 3D : petites, une zone d'au moins 44 px autour de leur centre, le nom à 14 px au moins de leur bord.
+   --r (rayon de la bille à l'écran) est donné par globe3d.ts à chaque image. */
+.globe--3d .bille button {
+  --z: max(44px, calc(2 * var(--r, 10px)));
+  display: flex; align-items: center; flex-direction: row; gap: 0;
+  position: absolute; top: calc(var(--z) / -2); left: calc(var(--z) / -2); right: auto;
+  width: max-content; padding: 0;
+  border-radius: calc(var(--z) / 2);
+}
+.globe--3d .bille--gauche button { left: auto; right: calc(var(--z) / -2); flex-direction: row-reverse; }
+.globe--3d .bille img { flex: none; width: var(--z); height: var(--z); margin: 0; }
+/* le nom commence à 14 px du bord de la bille (rayon --r), quelle que soit la taille de la zone à toucher */
+.globe--3d .bille__nom { margin-left: calc(var(--r, 10px) + 14px - var(--z) / 2); }
+.globe--3d .bille--gauche .bille__nom { margin-left: 0; margin-right: calc(var(--r, 10px) + 14px - var(--z) / 2); }
+.globe--3d .bille__nom { white-space: nowrap; line-height: 1.25; text-shadow: 0 0 6px var(--prune), 0 0 6px var(--prune), 0 0 2px var(--prune); }
+/* sur téléphone, une bille au centre ne laisse que 180 px de chaque côté : les noms longs passent sur deux lignes */
+@media (max-width: 899px) {
+  .globe--3d .bille__nom { white-space: normal; width: max-content; max-width: 8em; text-align: left; }
+  .globe--3d .bille--gauche .bille__nom { text-align: right; }
+}
 /* boîtes en relief : three.js dessine, les boutons restent au-dessus de chaque cannelé */
 .ouvertes--3d .place img, .ouvertes--3d .place__vide { visibility: hidden; }
 .ouvertes--3d { overflow: visible; }

@@ -1,7 +1,8 @@
-// Amélioration 1 : les sauces font partie du globe.
+// Amélioration 1 (revue avec les retouches de Nour) : les sauces font partie du globe.
 // Un seul objet three.js : fils chromés et billes dans la même scène, sous la même lumière.
-// Chaque bille est au croisement exact d'un méridien et d'un parallèle ; près d'elle les fils
-// se courbent et s'épaississent pour l'épouser, comme une goutte prise dans un filet.
+// Chaque bille est enfilée au croisement d'un méridien et d'un parallèle : le fil entre dans la bille
+// et en ressort, en se courbant à peine. Trois billes à l'avant, trois à l'arrière, à des hauteurs
+// différentes ; le globe tourne lentement pour que chaque sauce passe devant à son tour.
 
 import {
   AmbientLight, BufferAttribute, BufferGeometry, Color, DirectionalLight, DoubleSide, Fog, Group, Mesh,
@@ -17,37 +18,35 @@ import { inscrire, reflets, siPerdu } from './moteur';
 const RAD = Math.PI / 180;
 const RECUL = 3.2; // distance de la caméra, en rayons du globe (comme la perspective de la maquette)
 
-// Positions arrondies à la grille de 20° (méridiens et parallèles), au plus près de la maquette.
-const GRILLE: Record<string, { ordinateur: [number, number]; telephone: [number, number] }> = {
-  'Framboise et Timut': { ordinateur: [40, 40], telephone: [40, 40] },
-  'Caramel au miso': { ordinateur: [20, 60], telephone: [0, 60] },
-  'Praliné sésame noir': { ordinateur: [-20, 40], telephone: [-40, 40] },
-  'Chocolat et piment fumé': { ordinateur: [40, -40], telephone: [40, -40] },
-  'Citron': { ordinateur: [0, -60], telephone: [0, -60] },
-  'Pistache': { ordinateur: [-40, -40], telephone: [-40, -60] },
+// Positions sur la grille de 20° (latitude, longitude) : trois devant (longitude proche de 0), trois derrière
+// (proche de 180), six hauteurs différentes, longitudes espacées d'au moins 40°.
+const GRILLE: Record<string, [number, number]> = {
+  'Framboise et Timut': [40, -40],
+  'Caramel au miso': [-20, 20],
+  'Citron': [-60, 60],
+  'Chocolat et piment fumé': [60, 140],
+  'Pistache': [20, -140],
+  'Praliné sésame noir': [-40, -180],
 };
+const VITESSE = (Math.PI * 2) / 50; // un tour en 50 secondes
+const ECART = 14; // écart minimal, en px, entre la bille et son nom
 
 const FORMATS = {
   // centre et rayon du globe dans le cadre de la maquette ; rayon d'une bille en rayons du globe
-  ordinateur: { W: 1440, H: 880, cx: 800, cy: 440, R: 330, bille: 38 / 330, fil: 0.0021 },
-  telephone: { W: 390, H: 480, cx: 195, cy: 225, R: 138, bille: 24 / 138, fil: 0.0042 },
+  // billes réduites d'environ 60 % par rapport à la première version (38 et 24 px de rayon)
+  ordinateur: { W: 1440, H: 880, cx: 800, cy: 440, R: 330, bille: 0.4 * 38 / 330, fil: 0.0021 },
+  telephone: { W: 390, H: 480, cx: 195, cy: 225, R: 138, bille: 0.4 * 24 / 138, fil: 0.0042 },
 };
 
 const unitaire = (lat: number, lon: number) => new Vector3(Math.cos(lat * RAD) * Math.sin(lon * RAD), Math.sin(lat * RAD), Math.cos(lat * RAD) * Math.cos(lon * RAD));
 
-/** Hauteur du fil au-dessus du globe, à la distance x (en rayons de bille) du centre de la bille. */
+/** Le fil traverse la bille par son centre ; en approchant, il se soulève à peine (en rayons de bille). */
 function bosse(x: number): number {
-  const x0 = 0.85, x1 = 1.75, k = 1.04;
-  if (x <= x0) return k * Math.sqrt(1 - x * x);
-  if (x >= x1) return 0;
-  // raccord doux (Hermite) entre le bord de la bille et le globe
-  const L = x1 - x0, t = (x - x0) / L;
-  const y0 = k * Math.sqrt(1 - x0 * x0), m0 = (-k * x0) / Math.sqrt(1 - x0 * x0);
-  return Math.max(0, (2 * t ** 3 - 3 * t ** 2 + 1) * y0 + (t ** 3 - 2 * t ** 2 + t) * m0 * L);
+  return x >= 3 ? 0 : 0.12 * (0.5 + 0.5 * Math.cos((Math.PI * x) / 3));
 }
-const proche = (x: number) => (x >= 1.9 ? 0 : 0.5 + 0.5 * Math.cos((Math.PI * x) / 1.9));
+const proche = (x: number) => (x >= 2.2 ? 0 : 0.5 + 0.5 * Math.cos((Math.PI * x) / 2.2));
 
-interface Bille { nom: Sauce; dir: Vector3; mesh: Mesh; li: HTMLLIElement; gonfle: number; cible: number; teinte: Color; }
+interface Bille { nom: Sauce; dir: Vector3; mesh: Mesh; li: HTMLLIElement; bouton: HTMLButtonElement; nomEl: HTMLElement; gonfle: number; cible: number; teinte: Color; }
 interface Fil { points: Vector3[]; ferme: boolean; geo: BufferGeometry; billes: Bille[]; }
 
 const COTES = 7;
@@ -71,10 +70,10 @@ function tube(f: Fil, rb: number, base: number): void {
       h = Math.max(h, bosse(x) * r);
       const w = proche(x);
       e = Math.max(e, w);
-      if (w > 0) c.lerp(b.teinte, 0.5 * w);
+      if (w > 0) c.lerp(b.teinte, 0.4 * w);
     }
     centres.push(p.clone().multiplyScalar(1 + h));
-    rayons.push(base * (1 + 0.7 * e));
+    rayons.push(base * (1 + 0.35 * e));
     teintes.push(c);
   }
   const t = new Vector3(), a = new Vector3(), b2 = new Vector3(), q = new Vector3();
@@ -139,7 +138,7 @@ export function initGlobe3D(magasin: Magasin, arreterPlat: () => void): void {
 
   const scene = new Scene();
   // le brouillard prune assombrit ce qui passe derrière : fils du fond, billes qui tournent
-  scene.fog = new Fog('#35192f', RECUL - 0.75, RECUL + 1.35);
+  scene.fog = new Fog('#35192f', RECUL - 0.75, RECUL + 1.8);
   const camera = new PerspectiveCamera(30, 1, 0.1, 20);
   camera.position.set(0, 0, RECUL);
   const env = reflets();
@@ -172,18 +171,21 @@ export function initGlobe3D(magasin: Magasin, arreterPlat: () => void): void {
   liste.replaceChildren();
   let format = large.actif ? FORMATS.ordinateur : FORMATS.telephone;
   const billes: Bille[] = ORDRE_GLOBE.map((nom) => {
-    const g = GRILLE[nom] ?? { ordinateur: [0, 0], telephone: [0, 0] };
+    const g = GRILLE[nom] ?? [0, 0];
     const teinte = new Color(INFOS[nom].teinte);
+    // sauce épaisse et brillante, aux teintes profondes de images/billes/ : peu de reflets diffus, un vernis net
     const mesh = new Mesh(new SphereGeometry(1, 40, 28), new MeshPhysicalMaterial({
-      color: teinte, roughness: 0.42, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 0.55,
+      color: teinte, roughness: 0.5, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 0.3,
     }));
     lacet.add(mesh);
+    const nomEl = el('span', { class: 'bille__nom', text: nom });
     const bouton = el('button', { type: 'button' },
       el('img', { src: INFOS[nom].pastille, alt: '', width: 76, height: 76, loading: 'lazy', decoding: 'async' }),
-      el('span', { class: 'bille__nom', text: nom }));
+      nomEl);
     const li = el('li', { class: 'bille' }, bouton);
+    li.style.opacity = '0'; // invisible jusqu'à ce que la première image 3D le place
     liste.append(li);
-    const b: Bille = { nom, dir: unitaire(...(large.actif ? g.ordinateur : g.telephone)), mesh, li, gonfle: 1, cible: 1, teinte };
+    const b: Bille = { nom, dir: unitaire(...g), mesh, li, bouton, nomEl, gonfle: 1, cible: 1, teinte };
     bouton.addEventListener('click', (ev) => {
       if (glisse) { ev.preventDefault(); return; }
       magasin.agir((e) => choisirSauce(e, nom));
@@ -192,8 +194,9 @@ export function initGlobe3D(magasin: Magasin, arreterPlat: () => void): void {
     const gonfle = (oui: boolean) => { b.cible = oui ? 1.16 : 1; };
     bouton.addEventListener('pointerenter', () => gonfle(true));
     bouton.addEventListener('pointerleave', () => gonfle(document.activeElement === bouton));
-    bouton.addEventListener('focus', () => { gonfle(true); retour = 1; });
-    bouton.addEventListener('blur', () => gonfle(false));
+    // au clavier, le globe amène la sauce devant puis s'arrête : elle reste lisible même si elle était derrière
+    bouton.addEventListener('focus', () => { gonfle(true); devant = b; });
+    bouton.addEventListener('blur', () => { gonfle(false); if (devant === b) devant = null; });
     return b;
   });
 
@@ -208,29 +211,26 @@ export function initGlobe3D(magasin: Magasin, arreterPlat: () => void): void {
   for (let o = 0; o < 360; o += 20) ajouteFil(Array.from({ length: 161 }, (_, i) => unitaire(-80 + i, o)), false);
   for (let t = -80; t <= 80; t += 20) ajouteFil(Array.from({ length: 360 }, (_, i) => unitaire(t, i)), true);
 
+  // largeur de chaque nom, pour choisir le côté où il tient sans être coupé ; relue à chaque image, avant
+  // toute écriture (une seule lecture groupée), pour suivre les polices et les changements de mise en page
+  const largeurs = new Map<Bille, number>();
+  const mesurer = () => { for (const b of billes) largeurs.set(b, b.nomEl.offsetWidth); };
   const placer = () => {
     format = large.actif ? FORMATS.ordinateur : FORMATS.telephone;
-    for (const b of billes) {
-      const g = GRILLE[b.nom];
-      if (g) b.dir.copy(unitaire(...(large.actif ? g.ordinateur : g.telephone)));
-      b.mesh.position.copy(b.dir);
-      b.li.classList.toggle('bille--droite', b.dir.x > 0);
-      b.li.classList.toggle('bille--gauche', b.dir.x <= 0);
-    }
+    for (const b of billes) b.mesh.position.copy(b.dir);
     for (const f of fils) {
-      f.billes = billes.filter((b) => f.points.some((p) => Math.acos(Math.min(1, p.dot(b.dir))) < format.bille * 1.16 * 1.9));
+      f.billes = billes.filter((b) => f.points.some((p) => Math.acos(Math.min(1, p.dot(b.dir))) < format.bille * 1.16 * 3));
       tube(f, format.bille, format.fil);
     }
   };
   placer();
   large.ecouter(placer);
 
-  // ----- tirer pour faire tourner, avec un peu d'élan ; le défilement vertical reste prioritaire -----
-  let tireLacet = 0, tireTang = 0, vitesse = 0;
+  // ----- rotation lente et continue ; on peut tirer le globe, avec un peu d'élan ; le défilement vertical reste prioritaire -----
+  let tour = 0, tireTang = 0, vitesse = 0;
   let appui: { x: number; y: number; t: number; id: number } | null = null;
   let glisse = false;
-  let retour = 0; // pousse le globe à revenir au repos
-  let repos = 0;
+  let devant: Bille | null = null; // sauce à amener devant (focus clavier)
   stage.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
     appui = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
@@ -247,13 +247,12 @@ export function initGlobe3D(magasin: Magasin, arreterPlat: () => void): void {
     if (!glisse) return;
     const R = format.R * (stage.clientWidth / format.W);
     const now = performance.now(), dt = Math.max(1, now - appui.t);
-    tireLacet += dx / R;
+    tour += dx / R;
     if (e.pointerType === 'mouse') tireTang = Math.max(-0.35, Math.min(0.35, tireTang + dy / R));
     // vitesse lissée et plafonnée : un peu d'élan, pas une toupie
     const instant = (dx / R) / Math.max(0.016, dt / 1000);
     vitesse = Math.max(-5, Math.min(5, vitesse * 0.7 + instant * 0.3));
     appui = { x: e.clientX, y: e.clientY, t: now, id: e.pointerId };
-    repos = 0;
   });
   const lache = (e: PointerEvent) => {
     if (!appui || e.pointerId !== appui.id) return;
@@ -277,7 +276,7 @@ export function initGlobe3D(magasin: Magasin, arreterPlat: () => void): void {
   });
   section.addEventListener('pointerleave', () => { souris[0] = 0; souris[1] = 0; });
 
-  // le balancement s'arrête quand on vise le globe (pointeur dessus ou bille au clavier) : une cible immobile se touche mieux
+  // la rotation s'arrête quand on vise le globe (pointeur dessus ou bille au clavier) : une cible immobile se touche mieux
   let vise = false, temps = 0, balance = 1;
   stage.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') vise = true; });
   stage.addEventListener('pointerleave', () => { vise = false; });
@@ -291,24 +290,28 @@ export function initGlobe3D(magasin: Magasin, arreterPlat: () => void): void {
     camera.setViewOffset(fullW, fullH, fullW / 2 - cx, fullH / 2 - cy, W, H);
     camera.updateProjectionMatrix();
 
-    balance = amorti(balance, vise || stage.matches(':focus-within') ? 0 : 1, 0.08, dt);
+    const immobile = calme.actif;
+    balance = amorti(balance, immobile || vise || devant || stage.matches(':focus-within') ? 0 : 1, 0.08, dt);
     temps += dt * balance;
-    const tt = calme.actif ? 0 : temps;
-    for (const i of [0, 1] as const) vue[i] = amorti(vue[i], calme.actif ? 0 : souris[i], 0.06, dt);
-    if (!appui) {
-      tireLacet += vitesse * dt;
-      vitesse *= Math.exp(-dt * 2.4);
-      if (Math.abs(vitesse) < 0.02) vitesse = 0;
-      repos += dt;
-      // sans geste depuis 3 s (ou au clavier), le globe revient lentement au repos : toutes les billes lisibles
-      if (repos > 3 || retour) {
-        const but = Math.round(tireLacet / (Math.PI * 2)) * Math.PI * 2;
-        tireLacet = amorti(tireLacet, but, retour ? 0.12 : 0.025, dt);
-        tireTang = amorti(tireTang, 0, retour ? 0.12 : 0.025, dt);
-        if (Math.abs(tireLacet - but) < 0.002) retour = 0;
+    const tt = immobile ? 0 : temps;
+    for (const i of [0, 1] as const) vue[i] = amorti(vue[i], immobile ? 0 : souris[i], 0.06, dt);
+    if (immobile) {
+      tour = 0; tireTang = 0; vitesse = 0;
+    } else if (!appui) {
+      if (devant) {
+        // la sauce choisie au clavier vient au plus court se placer devant
+        const lon = Math.atan2(devant.dir.x, devant.dir.z);
+        const but = -lon + Math.round((tour + lon) / (Math.PI * 2)) * Math.PI * 2;
+        tour = amorti(tour, but, 0.12, dt);
+        vitesse = 0;
+      } else {
+        tour += (VITESSE * balance + vitesse) * dt;
+        vitesse *= Math.exp(-dt * 2.4);
+        if (Math.abs(vitesse) < 0.02) vitesse = 0;
       }
+      tireTang = amorti(tireTang, 0, 0.02, dt);
     }
-    lacet.rotation.y = 0.13 * Math.sin(tt * 0.32) + vue[0] * 0.3 + tireLacet;
+    lacet.rotation.y = tour + vue[0] * 0.3;
     inclinaison.rotation.x = 0.3 + 0.035 * Math.sin(tt * 0.23) + vue[1] * 0.2 + tireTang;
 
     // les billes gonflent au survol, au toucher, au clavier ; les fils suivent
@@ -320,16 +323,24 @@ export function initGlobe3D(magasin: Magasin, arreterPlat: () => void): void {
     }
     scene.updateMatrixWorld();
 
-    // les noms suivent leur bille et s'effacent quand elle passe derrière
+    mesurer();
+    // les noms suivent leur bille, à 14 px au moins de son bord, et s'effacent quand elle passe derrière
     for (const b of billes) {
       b.mesh.getWorldPosition(p);
       const profondeur = p.z;
+      // rayon de la bille à l'écran : plus petite derrière (perspective)
+      const rayon = format.bille * b.gonfle * R * RECUL / Math.max(0.5, RECUL - profondeur);
       p.project(camera);
       const x = ((p.x + 1) / 2) * W, y = ((1 - p.y) / 2) * H;
       b.li.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
-      // le nom se place du côté où la bille se trouve à l'écran, pas du côté de départ
-      if (Math.abs(x - cx) > R * 0.12) { b.li.classList.toggle('bille--droite', x > cx); b.li.classList.toggle('bille--gauche', x <= cx); }
-      const o = Math.min(1, Math.max(0, (profondeur + 0.05) / 0.25));
+      b.li.style.setProperty('--r', `${rayon.toFixed(1)}px`);
+      // côté du nom : vers l'extérieur du globe, sauf s'il sortirait du cadre
+      const w = (largeurs.get(b) ?? 0) + rayon + ECART + 6;
+      const droite = x > cx ? x + w <= W : x - w < 0;
+      b.li.classList.toggle('bille--droite', droite);
+      b.li.classList.toggle('bille--gauche', !droite);
+      const focus = document.activeElement === b.bouton;
+      const o = immobile || focus ? 1 : Math.min(1, Math.max(0, (profondeur + 0.12) / 0.3));
       b.li.style.opacity = o.toFixed(2);
       b.li.classList.toggle('est-derriere', o < 0.3);
     }
