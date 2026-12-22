@@ -5,7 +5,9 @@ type Attributs = Record<string, string | number | boolean | undefined>;
 /** Crée un élément. Les textes passent par textContent, jamais par innerHTML. */
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Attributs = {}, ...enfants: (Node | string)[]): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
+  // src en dernier : loading="lazy" doit être posé avant que le téléchargement ne parte
+  const paires = Object.entries(attrs).sort(([a], [b]) => Number(a === 'src') - Number(b === 'src'));
+  for (const [k, v] of paires) {
     if (v === undefined || v === false) continue;
     if (k === 'class') e.className = String(v);
     else if (k === 'text') e.textContent = String(v);

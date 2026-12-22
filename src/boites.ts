@@ -18,7 +18,7 @@ export function dessinerFermees(cadre: HTMLElement, tailles: readonly TailleBoit
   if (!r.width || !r.height) return;
   const imgs = montreBoites(tailles, r.width, r.height).map((b) => {
     const p = b.grande ? PHOTO.grande : PHOTO.petite;
-    const i = el('img', { src: p.src, alt: `${p.alt}${b.taille} cannelés`, width: b.grande ? 930 : 800, height: b.grande ? 718 : 560, decoding: 'async', class: pose ? 'ferme' : undefined });
+    const i = el('img', { src: p.src, alt: `${p.alt}${b.taille} cannelés`, width: b.grande ? 930 : 800, height: b.grande ? 718 : 560, loading: 'lazy', decoding: 'async', class: pose ? 'ferme' : undefined });
     place(i, { x: b.x, y: b.y, w: b.w, h: b.h });
     if (pose) i.style.animationDelay = `${b.delai}s`;
     return i;
@@ -92,7 +92,7 @@ export function dessinerOuvertes(cadre: HTMLElement, e: Etat, plan: Plan, intera
     const sauce = e.boite[p.index];
     const vide = el('span', { class: 'place__vide' });
     place(vide, { x: p.ex, y: p.ey, w: p.ew, h: p.eh });
-    const photo = el('img', { src: INFOS[sauce ?? 'Nature'].boite, alt: '', width: 320, height: 370, decoding: 'async' });
+    const photo = el('img', { src: INFOS[sauce ?? 'Nature'].boite, alt: '', width: 320, height: 370, loading: 'lazy', decoding: 'async' });
     place(photo, { x: 0, y: 0, w: p.u, h: p.v });
     vide.hidden = Boolean(sauce);
     photo.hidden = !sauce;

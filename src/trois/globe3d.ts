@@ -160,7 +160,7 @@ export function initGlobe3D(magasin: Magasin, arreterPlat: () => void): void {
 
   // la gravure au centre, toujours de face : les fils de devant passent devant, ceux de derrière derrière
   const gravure = new Mesh(new PlaneGeometry(226 / 330, 264 / 330), new MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, fog: false, side: DoubleSide, opacity: 0 }));
-  new TextureLoader().load('/images/logo/gravure-claire.png', (tx) => {
+  new TextureLoader().load('/images/logo/gravure-claire.webp', (tx) => {
     tx.colorSpace = SRGBColorSpace;
     const m = gravure.material as MeshBasicMaterial;
     m.map = tx; m.opacity = 1; m.needsUpdate = true;
@@ -179,7 +179,7 @@ export function initGlobe3D(magasin: Magasin, arreterPlat: () => void): void {
     }));
     lacet.add(mesh);
     const bouton = el('button', { type: 'button' },
-      el('img', { src: INFOS[nom].pastille, alt: '', width: 76, height: 76, decoding: 'async' }),
+      el('img', { src: INFOS[nom].pastille, alt: '', width: 76, height: 76, loading: 'lazy', decoding: 'async' }),
       el('span', { class: 'bille__nom', text: nom }));
     const li = el('li', { class: 'bille' }, bouton);
     liste.append(li);

@@ -3,7 +3,7 @@
 
 import { choisirSauce, SAUCES, type Etat, type Magasin, type Sauce } from './commande';
 import { INFOS } from './donnees';
-import { boucle, calme, charger, el, quandProche, trouve } from './outils';
+import { boucle, calme, charger, el, plusTard, quandProche, trouve } from './outils';
 
 const DUREE = 4000;
 const DERNIERE = 49;
@@ -121,7 +121,7 @@ export function initNappomatic(magasin: Magasin): void {
   const pastilles = new Map<Sauce, HTMLButtonElement>();
   for (const s of SAUCES) {
     const b = el('button', { type: 'button', class: 'pastille', 'aria-label': s, 'aria-pressed': 'false' },
-      el('img', { src: INFOS[s].pastille, alt: '', width: 52, height: 52, decoding: 'async' }));
+      el('img', { src: INFOS[s].pastille, alt: '', width: 52, height: 52, loading: 'lazy', decoding: 'async' }));
     b.addEventListener('click', () => magasin.agir((e) => choisirSauce(e, s)));
     choix.append(b);
     pastilles.set(s, b);
@@ -144,5 +144,6 @@ export function initNappomatic(magasin: Magasin): void {
   rendu(magasin.lire());
 
   // le caramel d'abord, dès qu'on approche ; les autres sauces quand on les choisit
-  quandProche(trouve('#nappomatic'), () => charge(magasin.lire().sauce), '150% 0px');
+  // (après l'affichage de la page, pour ne pas ralentir la photo de l'accueil)
+  plusTard(() => quandProche(trouve('#nappomatic'), () => charge(magasin.lire().sauce), '150% 0px'));
 }

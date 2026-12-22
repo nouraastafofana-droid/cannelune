@@ -1,5 +1,7 @@
 // Accueil : le cannelé pivote. 29 photos, de -7° à +7° par demi-degré, vue-14 de face.
 // Au repos il balance (3,4 × sin(t × 0,55)) ; la souris ou le doigt l'oriente jusqu'à 6° de plus.
+// On change la source de la photo plutôt que de dessiner dans un canvas : le navigateur la peint hors du fil
+// principal, alors qu'un canvas 2D sans carte graphique bloquait la page 150 ms à chaque vue (mesuré au ralenti 4×).
 
 import { amorti, boucle, calme, charger, plusTard, quandVisible, trouve } from './outils';
 
@@ -8,12 +10,6 @@ const VUES = Array.from({ length: 29 }, (_, i) => `/images/cannele-pivot/vue-${S
 export function initAccueil(): void {
   const section = trouve('.accueil');
   const photo = trouve<HTMLImageElement>('[data-pivot-photo]');
-  const canvas = trouve<HTMLCanvasElement>('[data-pivot-canvas]');
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-  canvas.width = 1100;
-  canvas.height = 997;
-
   let vues: HTMLImageElement[] | null = null;
   let image = -1;
   let angle = 0;
@@ -32,9 +28,8 @@ export function initAccueil(): void {
     const v = vues[i];
     if (!v) return;
     image = i;
-    ctx.clearRect(0, 0, 1100, 997);
-    ctx.drawImage(v, 0, 0, 1100, 997);
-    photo.classList.add('est-cachee');
+    // la vue est déjà chargée et décodée : le changement est immédiat, sans clignement
+    photo.src = v.src;
   };
 
   boucle.ajouter('accueil', (t, dt) => {

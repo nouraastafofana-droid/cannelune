@@ -21,15 +21,17 @@ let PAS_Z = 0.8;             // écart entre deux rangs (plus grand sur téléph
 const PAROI = 0.05;          // épaisseur du carton
 const HAUT = 0.4;            // hauteur des parois : l'avant masque le pied des cannelés
 const JEU = 0.06;            // un peu d'air entre les cannelés et les parois
-const OUVERT = 2.04;         // couvercle ouvert (117°), en radians : penché en arrière, il prend moins de hauteur
+let OUVERT = 2.04;           // couvercle ouvert (117°), en radians ; plus ouvert sur téléphone (voir regler)
 const PHOTO_H = 1.156;       // proportions des photos (320 × 370)
 const PIED = 0.105;          // le pied du cannelé est à 9 % du bas de la photo
 let PLONGEE = 27 * Math.PI / 180;
 
 /** Sur téléphone, les rangs s’écartent et la vue plonge un peu plus : chaque cannelé garde une zone à toucher assez haute. */
 function regler(format: Format): void {
-  PAS_Z = format === 'telephone' ? 1.32 : 0.8;
+  PAS_Z = format === 'telephone' ? 1.37 : 0.8;
   PLONGEE = (format === 'telephone' ? 33 : 27) * Math.PI / 180;
+  // sur téléphone, le couvercle bascule plus loin en arrière : il prend moins de hauteur, les cannelés gagnent en taille
+  OUVERT = (format === 'telephone' ? 140 : 117) * Math.PI / 180;
 }
 const INCLINAISON_MAX = 5 * Math.PI / 180; // la vue bouge de quelques degrés, sous 8°
 
@@ -262,7 +264,7 @@ const camNeutre = (c: number, l: number) => {
 /** Rapport hauteur / largeur à l'écran d'une boîte de c colonnes et l rangs. */
 const rapports = new Map<string, number>();
 function rapport(c: number, l: number): number {
-  const cle = `${c}x${l}x${PAS_Z}`;
+  const cle = `${c}x${l}x${PAS_Z}x${OUVERT}`;
   let r = rapports.get(cle);
   if (r === undefined) {
     const { points } = construire(c, l);

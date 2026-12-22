@@ -27,7 +27,7 @@ export function creerBilles(magasin: Magasin, liste: HTMLElement): Map<Sauce, HT
   for (const nom of ORDRE_GLOBE) {
     const info = INFOS[nom];
     const bouton = el('button', { type: 'button' },
-      el('img', { src: info.pastille, alt: '', width: 76, height: 76, decoding: 'async' }),
+      el('img', { src: info.pastille, alt: '', width: 76, height: 76, loading: 'lazy', decoding: 'async' }),
       el('span', { class: 'bille__nom', text: nom }));
     bouton.addEventListener('click', () => { magasin.agir((e) => choisirSauce(e, nom)); allerAuNappomatic(); });
     const li = el('li', { class: 'bille' }, bouton);

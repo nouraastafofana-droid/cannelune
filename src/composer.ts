@@ -29,7 +29,7 @@ export function initComposer(magasin: Magasin): { brancher3D(f: (hote: HTMLEleme
   for (const s of SAUCES) {
     const combien = el('span', { class: 'pinceau__combien' });
     const bouton = el('button', { type: 'button', class: 'pinceau', 'aria-pressed': 'false' },
-      el('span', { class: 'pinceau__rond' }, el('img', { src: INFOS[s].pastille, alt: '', width: 40, height: 40, decoding: 'async' })),
+      el('span', { class: 'pinceau__rond' }, el('img', { src: INFOS[s].pastille, alt: '', width: 40, height: 40, loading: 'lazy', decoding: 'async' })),
       el('span', { class: 'pinceau__nom', text: s }),
       combien);
     bouton.addEventListener('click', () => magasin.agir((e) => prendre(e, s)));
