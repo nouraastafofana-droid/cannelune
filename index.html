@@ -60,13 +60,19 @@
 <section class="nappomatic papier" id="nappomatic" aria-labelledby="titre-nappomatic">
   <div class="cadre">
     <h2 class="nappomatic__titre" id="titre-nappomatic">Nappomatic</h2>
-    <p class="nappomatic__intro">Ici, on nappe pour le plaisir, la commande vient après. Choisissez une sauce et appuyez : elle remplit le creux, puis coule le long des cannelures.</p>
+    <p class="nappomatic__intro">Ici, on nappe pour le plaisir, la commande vient après. Choisissez une sauce et appuyez : elle remplit le creux, puis déborde avec gourmandise le long des cannelures.</p>
     <div class="nappomatic__scene" data-nappe-scene>
       <img src="/images/nappage/nature.jpg" alt="Un cannelé nature, prêt à être nappé" width="720" height="720" loading="lazy" decoding="async" data-nappe-fond>
       <canvas aria-hidden="true" data-nappe-canvas></canvas>
     </div>
     <div class="pastilles" role="group" aria-label="Choisir une sauce" data-nappe-choix></div>
-    <p class="nappomatic__sauce" aria-live="polite" data-nappe-nom>Caramel au miso, versé tiède</p>
+    <div class="nappomatic__fiche">
+      <div class="nappomatic__reserve" aria-hidden="true" data-nappe-reserve></div>
+      <div class="nappomatic__sauce" aria-live="polite" data-nappe-fiche>
+        <h3 class="nappomatic__nom" data-nappe-nom>Caramel au miso</h3>
+        <p class="nappomatic__texte" data-nappe-texte>Le sucre cuit jusqu'à l'ambre, puis un miso blanc vient le saler doucement. On le verse tiède, pour qu'il file.</p>
+      </div>
+    </div>
     <div class="chrome-bouton">
       <button type="button" class="bouton-napper" data-napper>Napper</button>
     </div>

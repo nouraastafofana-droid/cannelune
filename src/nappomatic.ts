@@ -19,6 +19,8 @@ export function initNappomatic(magasin: Magasin): void {
   const canvas = trouve<HTMLCanvasElement>('[data-nappe-canvas]');
   const choix = trouve('[data-nappe-choix]');
   const nom = trouve('[data-nappe-nom]');
+  const texte = trouve('[data-nappe-texte]');
+  const reserve = trouve('[data-nappe-reserve]');
   const bouton = trouve<HTMLButtonElement>('[data-napper]');
   const chrome = bouton.parentElement;
   const ctx = canvas.getContext('2d');
@@ -127,9 +129,16 @@ export function initNappomatic(magasin: Magasin): void {
     pastilles.set(s, b);
   }
 
+  // les sept fiches invisibles, empilées dans la même case : la zone prend la hauteur de la plus longue,
+  // et le bouton Napper ne bouge plus quand on change de sauce
+  for (const s of SAUCES) {
+    reserve.append(el('div', {}, el('p', { class: 'nappomatic__nom', text: s }), el('p', { class: 'nappomatic__texte', text: INFOS[s].texte })));
+  }
+
   const rendu = (e: Etat, avant?: Etat) => {
     for (const [s, b] of pastilles) b.setAttribute('aria-pressed', String(s === e.sauce));
-    nom.textContent = INFOS[e.sauce].texte;
+    nom.textContent = e.sauce;
+    texte.textContent = INFOS[e.sauce].texte;
     if (!avant || avant.sauce !== e.sauce) {
       // nouvelle sauce : on repart d'un cannelé nature
       boucle.activer('nappage', false);

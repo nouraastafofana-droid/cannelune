@@ -34,7 +34,7 @@ test('les six sauces et « Nature » au Nappomatic, nappage jusqu’au bout', as
     await expect(groupe.getByRole('button', { name: nom })).toBeVisible();
   }
   await groupe.getByRole('button', { name: 'Citron' }).click();
-  await expect(page.locator('[data-nappe-nom]')).toHaveText('Crème de citron et ses zestes');
+  await expect(page.locator('[data-nappe-nom]')).toHaveText('Citron');
   const napper = page.locator('[data-napper]');
   await napper.click();
   await expect(napper).toHaveText('Nappage');
@@ -53,7 +53,7 @@ test('le globe choisit une sauce et mène au Nappomatic', async ({ page }) => {
   const pistache = page.locator('[data-globe-billes]').getByRole('button', { name: 'Pistache' });
   await pistache.focus();
   await page.keyboard.press('Enter');
-  await expect(page.locator('[data-nappe-nom]')).toHaveText('Crème de pistache torréfiée');
+  await expect(page.locator('[data-nappe-nom]')).toHaveText('Pistache');
   await expect(page.locator('#titre-nappomatic')).toBeFocused();
   // tant que rien n'est composé, la sauce remplit toutes les boîtes
   await expect(page.locator('[data-recap-detail]')).toHaveText('17 pistache. Une boîte de 12 et une boîte de 6, nappage sur place.');

@@ -3,7 +3,7 @@ import type { Sauce } from './commande';
 export interface InfoSauce {
   nom: Sauce;
   cle: string;
-  /** phrase sous les pastilles du Nappomatic */
+  /** description sous le nom de la sauce, au Nappomatic */
   texte: string;
   /** pastille ronde (bille), ou petit cannelé pour Nature */
   pastille: string;
@@ -22,13 +22,13 @@ const img = (dossier: string, cle: string) => `/images/${dossier}/${cle}.webp`;
 const planches = (cle: string) => [`/images/nappage/${cle}-1.webp?v=2`, `/images/nappage/${cle}-2.webp?v=2`] as const;
 
 export const INFOS: Record<Sauce, InfoSauce> = {
-  'Caramel au miso': { nom: 'Caramel au miso', cle: 'caramel', texte: 'Caramel au miso, versé tiède', pastille: img('billes', 'caramel'), boite: img('cannele-boite', 'caramel'), planches: planches('caramel'), globe: { ordinateur: [18, 62], telephone: [3, 60] }, teinte: '#975c2e' },
-  'Chocolat et piment fumé': { nom: 'Chocolat et piment fumé', cle: 'chocolat', texte: 'Chocolat noir et piment fumé', pastille: img('billes', 'chocolat'), boite: img('cannele-boite', 'chocolat'), planches: planches('chocolat'), globe: { ordinateur: [31, -50], telephone: [42, -52] }, teinte: '#432b25' },
-  'Framboise et Timut': { nom: 'Framboise et Timut', cle: 'framboise', texte: 'Framboise et poivre de Timut', pastille: img('billes', 'framboise'), boite: img('cannele-boite', 'framboise'), planches: planches('framboise'), globe: { ordinateur: [48, 50], telephone: [50, 52] }, teinte: '#8b293f' },
-  'Citron': { nom: 'Citron', cle: 'citron', texte: 'Crème de citron et ses zestes', pastille: img('billes', 'citron'), boite: img('cannele-boite', 'citron'), planches: planches('citron'), globe: { ordinateur: [-3, -68], telephone: [-6, -62] }, teinte: '#c2a140' },
-  'Pistache': { nom: 'Pistache', cle: 'pistache', texte: 'Crème de pistache torréfiée', pastille: img('billes', 'pistache'), boite: img('cannele-boite', 'pistache'), planches: planches('pistache'), globe: { ordinateur: [-33, -42], telephone: [-52, -46] }, teinte: '#777b43' },
-  'Praliné sésame noir': { nom: 'Praliné sésame noir', cle: 'sesame', texte: 'Praliné au sésame noir grillé', pastille: img('billes', 'sesame'), boite: img('cannele-boite', 'sesame'), planches: planches('sesame'), globe: { ordinateur: [-22, 48], telephone: [-44, 46] }, teinte: '#3f3d3b' },
-  'Nature': { nom: 'Nature', cle: 'nature', texte: 'Nature, rien que la croûte', pastille: img('cannele-boite', 'nature'), boite: img('cannele-boite', 'nature'), planches: null, globe: null, teinte: '#8a4a1c' },
+  'Caramel au miso': { nom: 'Caramel au miso', cle: 'caramel', texte: "Le sucre cuit jusqu'à l'ambre, puis un miso blanc vient le saler doucement. On le verse tiède, pour qu'il file.", pastille: img('billes', 'caramel'), boite: img('cannele-boite', 'caramel'), planches: planches('caramel'), globe: { ordinateur: [18, 62], telephone: [3, 60] }, teinte: '#975c2e' },
+  'Chocolat et piment fumé': { nom: 'Chocolat et piment fumé', cle: 'chocolat', texte: "Un chocolat noir intense, fondu dans la crème, et un piment fumé qui se réveille à la fin de la bouchée.", pastille: img('billes', 'chocolat'), boite: img('cannele-boite', 'chocolat'), planches: planches('chocolat'), globe: { ordinateur: [31, -50], telephone: [42, -52] }, teinte: '#432b25' },
+  'Framboise et Timut': { nom: 'Framboise et Timut', cle: 'framboise', texte: "Des framboises réduites en coulis brillant, relevées d'un poivre de Timut au parfum de pamplemousse.", pastille: img('billes', 'framboise'), boite: img('cannele-boite', 'framboise'), planches: planches('framboise'), globe: { ordinateur: [48, 50], telephone: [50, 52] }, teinte: '#8b293f' },
+  'Citron': { nom: 'Citron', cle: 'citron', texte: "Une crème de citron montée au beurre, dont les zestes réveillent la croûte caramélisée.", pastille: img('billes', 'citron'), boite: img('cannele-boite', 'citron'), planches: planches('citron'), globe: { ordinateur: [-3, -68], telephone: [-6, -62] }, teinte: '#c2a140' },
+  'Pistache': { nom: 'Pistache', cle: 'pistache', texte: "Des pistaches longuement torréfiées, broyées jusqu'à devenir une crème, avec une pincée de fleur de sel.", pastille: img('billes', 'pistache'), boite: img('cannele-boite', 'pistache'), planches: planches('pistache'), globe: { ordinateur: [-33, -42], telephone: [-52, -46] }, teinte: '#777b43' },
+  'Praliné sésame noir': { nom: 'Praliné sésame noir', cle: 'sesame', texte: "Un sésame noir grillé puis caramélisé, moulu en un praliné sombre au goût de noisette et de pain chaud.", pastille: img('billes', 'sesame'), boite: img('cannele-boite', 'sesame'), planches: planches('sesame'), globe: { ordinateur: [-22, 48], telephone: [-44, 46] }, teinte: '#3f3d3b' },
+  'Nature': { nom: 'Nature', cle: 'nature', texte: "La croûte au caramel, le cœur moelleux, le rhum et la vanille, sans rien par-dessus.", pastille: img('cannele-boite', 'nature'), boite: img('cannele-boite', 'nature'), planches: null, globe: null, teinte: '#8a4a1c' },
 };
 
 /** l'ordre du globe dans la maquette (pour la tabulation et le lecteur d'écran) */
