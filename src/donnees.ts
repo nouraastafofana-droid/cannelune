@@ -18,7 +18,8 @@ export interface InfoSauce {
 }
 
 const img = (dossier: string, cle: string) => `/images/${dossier}/${cle}.webp`;
-const planches = (cle: string) => [`/images/nappage/${cle}-1.webp`, `/images/nappage/${cle}-2.webp`] as const;
+// ?v=2 : planches corrigées (bandes grises sous le cannelé) ; force le navigateur à oublier les anciennes
+const planches = (cle: string) => [`/images/nappage/${cle}-1.webp?v=2`, `/images/nappage/${cle}-2.webp?v=2`] as const;
 
 export const INFOS: Record<Sauce, InfoSauce> = {
   'Caramel au miso': { nom: 'Caramel au miso', cle: 'caramel', texte: 'Caramel au miso, versé tiède', pastille: img('billes', 'caramel'), boite: img('cannele-boite', 'caramel'), planches: planches('caramel'), globe: { ordinateur: [18, 62], telephone: [3, 60] }, teinte: '#a8642a' },
