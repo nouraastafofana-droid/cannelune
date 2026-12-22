@@ -49,14 +49,16 @@ describe('accords', () => {
   });
 
   it.each([
-    [1, 'Une boîte de 3. Il reste 2 places.'],
-    [5, 'Une boîte de 6. Il reste une place, si vous en voulez un de plus.'],
-    [17, 'Une boîte de 12 et une boîte de 6. Il reste une place, si vous en voulez un de plus.'],
-    [18, 'Une boîte de 12 et une boîte de 6. Il ne reste aucune place libre.'],
-    [20, 'Une boîte de 24. Il reste 4 places.'],
-    [30, 'Une boîte de 24 et une boîte de 6. Il ne reste aucune place libre.'],
-    [48, 'Deux boîtes de 24. Il ne reste aucune place libre.'],
-    [50, 'Deux boîtes de 24 et une boîte de 3. Il reste une place, si vous en voulez un de plus.'],
+    [1, 'Une boîte de 3. Il reste 2 places, si la gourmandise insiste.'],
+    [3, "3, pile ce qu'il fallait. Une boîte de 3, pleine à ras bord."],
+    [5, 'Une boîte de 6. Il reste une place, ce serait dommage de la laisser vide.'],
+    [12, "12, pile ce qu'il fallait. Une boîte de 12, pleine à ras bord."],
+    [17, 'Une boîte de 12 et une boîte de 6. Il reste une place, ce serait dommage de la laisser vide.'],
+    [18, "18, pile ce qu'il fallait. Une boîte de 12 et une boîte de 6, pleines à ras bord."],
+    [20, 'Une boîte de 24. Il reste 4 places, si la gourmandise insiste.'],
+    [30, "30, pile ce qu'il fallait. Une boîte de 24 et une boîte de 6, pleines à ras bord."],
+    [48, "48, pile ce qu'il fallait. Deux boîtes de 24, pleines à ras bord."],
+    [50, 'Deux boîtes de 24 et une boîte de 3. Il reste une place, ce serait dommage de la laisser vide.'],
   ])('%i → %s', (n, phrase) => {
     expect(phraseBoites(n)).toBe(phrase);
   });

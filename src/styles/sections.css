@@ -354,6 +354,18 @@
   70% { transform: translateY(-34%); }
   100% { transform: none; }
 }
+/* boîtes pleines : un seul petit rebond */
+.boites__vitrine img { transform-origin: 50% 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .boites__vitrine img.rebond { animation: rebond 0.55s ease-out; }
+}
+@keyframes rebond {
+  0% { transform: none; }
+  30% { transform: translateY(-9%) scale(0.98, 1.03); }
+  60% { transform: translateY(0) scale(1.04, 0.95); }
+  80% { transform: scale(0.99, 1.01); }
+  100% { transform: none; }
+}
 @keyframes ferme {
   0% { opacity: 0; transform: translateY(-46px) scale(1.04, 0.9); }
   55% { opacity: 1; transform: translateY(0) scale(1.05, 0.93); }

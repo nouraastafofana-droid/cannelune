@@ -160,16 +160,24 @@ export function nommerBoites(tailles: readonly TailleBoite[]): string {
   }));
 }
 
-export function phrasePlaces(libres: number): string {
-  if (libres <= 0) return 'Il ne reste aucune place libre.';
-  if (libres === 1) return 'Il reste une place, si vous en voulez un de plus.';
-  return `Il reste ${libres} places.`;
+/**
+ * Sous le compteur, la phrase nomme toujours les boîtes :
+ * « 12, pile ce qu'il fallait. Une boîte de 12, pleine à ras bord. »
+ * « Une boîte de 12 et une boîte de 6. Il reste une place, ce serait dommage de la laisser vide. »
+ * « Une boîte de 24. Il reste 4 places, si la gourmandise insiste. »
+ */
+export function phraseBoites(n: number): string {
+  const m = borne(n);
+  const tailles = boites(m);
+  const libres = placesLibres(m);
+  const noms = majuscule(nommerBoites(tailles));
+  if (libres <= 0) return `${m}, pile ce qu'il fallait. ${noms}, ${tailles.length > 1 ? 'pleines' : 'pleine'} à ras bord.`;
+  if (libres === 1) return `${noms}. Il reste une place, ce serait dommage de la laisser vide.`;
+  return `${noms}. Il reste ${libres} places, si la gourmandise insiste.`;
 }
 
-/** Sous le compteur : « Une boîte de 12 et une boîte de 6. Il reste une place, si vous en voulez un de plus. » */
-export function phraseBoites(n: number): string {
-  return majuscule(nommerBoites(boites(n))) + '. ' + phrasePlaces(placesLibres(n));
-}
+/** Vrai quand les boîtes sont pleines : le message de réussite. */
+export const pile = (n: number): boolean => placesLibres(n) === 0;
 
 export const quantite = (n: number): string => (n > 1 ? `${n} cannelés` : 'Un cannelé');
 

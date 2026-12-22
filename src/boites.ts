@@ -1,7 +1,7 @@
 // Boîtes : le nombre (1 à 50) et les boîtes fermées qui y correspondent.
 // Plus le dessin des boîtes ouvertes, partagé par « Composer » et le récapitulatif.
 
-import { ajouter, boites, MAX, MIN, phraseBoites, quantite, retirer, type Etat, type Magasin, type TailleBoite } from './commande';
+import { ajouter, boites, MAX, MIN, phraseBoites, pile, quantite, retirer, type Etat, type Magasin, type TailleBoite } from './commande';
 import { INFOS } from './donnees';
 import { montreBoites, range, type Format, type Rangement } from './disposition';
 import { annoncer, el, large, place, trouve } from './outils';
@@ -34,7 +34,15 @@ export function initBoites(magasin: Magasin): void {
   const plus = trouve<HTMLButtonElement>('[data-plus]');
 
   let dernier = '';
-  const rendu = (e: Etat) => {
+  // boîtes pleines : un petit rebond, une seule fois à chaque arrivée sur un compte pile
+  const rebondir = () => {
+    for (const i of vitrine.querySelectorAll('img')) {
+      i.classList.remove('rebond');
+      void i.offsetWidth;
+      i.classList.add('rebond');
+    }
+  };
+  const rendu = (e: Etat, avant?: Etat) => {
     const n = e.boite.length;
     nombre.textContent = String(n);
     phrase.textContent = phraseBoites(n);
@@ -42,6 +50,7 @@ export function initBoites(magasin: Magasin): void {
     plus.setAttribute('aria-disabled', String(n >= MAX));
     const cle = boites(n).join('+');
     if (cle !== dernier) { dernier = cle; dessinerFermees(vitrine, boites(n)); }
+    if (avant && pile(n) && !pile(avant.boite.length)) rebondir();
   };
   moins.addEventListener('click', () => {
     const n = magasin.lire().boite.length;
@@ -53,7 +62,7 @@ export function initBoites(magasin: Magasin): void {
     magasin.agir(ajouter);
     if (n < MAX) annoncer(`${quantite(n + 1)}. ${phraseBoites(n + 1)}`);
   });
-  magasin.ecouter((e, avant) => { if (e.boite.length !== avant.boite.length) rendu(e); });
+  magasin.ecouter((e, avant) => { if (e.boite.length !== avant.boite.length) rendu(e, avant); });
   new ResizeObserver(() => { dernier = ''; rendu(magasin.lire()); }).observe(vitrine);
   rendu(magasin.lire());
 }

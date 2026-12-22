@@ -61,24 +61,24 @@ test('le globe choisit une sauce et mène au Nappomatic', async ({ page }) => {
 
 test('nombres, boîtes, places libres et accords', async ({ page }) => {
   const attendus: [number, string][] = [
-    [1, 'Une boîte de 3. Il reste 2 places.'],
-    [3, 'Une boîte de 3. Il ne reste aucune place libre.'],
-    [5, 'Une boîte de 6. Il reste une place, si vous en voulez un de plus.'],
-    [12, 'Une boîte de 12. Il ne reste aucune place libre.'],
-    [13, 'Une boîte de 12 et une boîte de 3. Il reste 2 places.'],
-    [17, 'Une boîte de 12 et une boîte de 6. Il reste une place, si vous en voulez un de plus.'],
-    [18, 'Une boîte de 12 et une boîte de 6. Il ne reste aucune place libre.'],
-    [19, 'Une boîte de 24. Il reste 5 places.'],
-    [20, 'Une boîte de 24. Il reste 4 places.'],
-    [30, 'Une boîte de 24 et une boîte de 6. Il ne reste aucune place libre.'],
-    [48, 'Deux boîtes de 24. Il ne reste aucune place libre.'],
-    [49, 'Deux boîtes de 24 et une boîte de 3. Il reste 2 places.'],
-    [50, 'Deux boîtes de 24 et une boîte de 3. Il reste une place, si vous en voulez un de plus.'],
+    [1, 'Une boîte de 3. Il reste 2 places, si la gourmandise insiste.'],
+    [3, "3, pile ce qu'il fallait. Une boîte de 3, pleine à ras bord."],
+    [5, 'Une boîte de 6. Il reste une place, ce serait dommage de la laisser vide.'],
+    [12, "12, pile ce qu'il fallait. Une boîte de 12, pleine à ras bord."],
+    [13, 'Une boîte de 12 et une boîte de 3. Il reste 2 places, si la gourmandise insiste.'],
+    [17, 'Une boîte de 12 et une boîte de 6. Il reste une place, ce serait dommage de la laisser vide.'],
+    [18, "18, pile ce qu'il fallait. Une boîte de 12 et une boîte de 6, pleines à ras bord."],
+    [19, 'Une boîte de 24. Il reste 5 places, si la gourmandise insiste.'],
+    [20, 'Une boîte de 24. Il reste 4 places, si la gourmandise insiste.'],
+    [30, "30, pile ce qu'il fallait. Une boîte de 24 et une boîte de 6, pleines à ras bord."],
+    [48, "48, pile ce qu'il fallait. Deux boîtes de 24, pleines à ras bord."],
+    [49, 'Deux boîtes de 24 et une boîte de 3. Il reste 2 places, si la gourmandise insiste.'],
+    [50, 'Deux boîtes de 24 et une boîte de 3. Il reste une place, ce serait dommage de la laisser vide.'],
   ];
   for (const [n, texte] of attendus) {
     await allerA(page, n);
     await expect(phrase(page)).toHaveText(texte);
-    const boites = (texte.match(/boîtes? de \d+/g) ?? []).length + (texte.startsWith('Deux') ? 1 : 0);
+    const boites = (texte.match(/boîtes? de \d+/g) ?? []).length + (texte.includes('Deux boîtes') ? 1 : 0);
     await expect(page.locator('[data-vitrine] img')).toHaveCount(boites);
     await expect(page.locator('[data-recap-titre]')).toHaveText(`${n > 1 ? `${n} cannelés` : 'Un cannelé'} à retirer aux Arcades`);
   }
