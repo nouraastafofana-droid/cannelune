@@ -1,17 +1,20 @@
-// Accueil : le cannelé pivote. 29 photos, de -7° à +7° par demi-degré, vue-14 de face.
+// Accueil : le cannelé pivote. Une seule photo et son relief (module fourni `cannele-vivant.ts`), angle libre :
+// plus de paliers d'un demi-degré comme avec les 29 vues d'avant.
 // Au repos il balance (3,4 × sin(t × 0,55)) ; la souris ou le doigt l'oriente jusqu'à 6° de plus.
-// On change la source de la photo plutôt que de dessiner dans un canvas : le navigateur la peint hors du fil
-// principal, alors qu'un canvas 2D sans carte graphique bloquait la page 150 ms à chaque vue (mesuré au ralenti 4×).
+// Photo fixe sans WebGL 2, avec les animations réduites, ou si le module échoue.
 
-import { amorti, boucle, calme, charger, plusTard, quandVisible, trouve } from './outils';
+import { amorti, boucle, calme, plusTard, quandVisible, trouve } from './outils';
+import { webglDisponible } from './trois/webgl';
+import type { CanneleVivant } from './cannele-vivant';
 
-const VUES = Array.from({ length: 29 }, (_, i) => `/images/cannele-pivot/vue-${String(i).padStart(2, '0')}.webp`);
+const PHOTO = '/images/cannele-vivant/cannele.webp';
+const RELIEF = '/images/cannele-vivant/relief.bin';
 
 export function initAccueil(): void {
   const section = trouve('.accueil');
   const photo = trouve<HTMLImageElement>('[data-pivot-photo]');
-  let vues: HTMLImageElement[] | null = null;
-  let image = -1;
+  const canvas = trouve<HTMLCanvasElement>('[data-pivot-canvas]');
+  let vivant: CanneleVivant | null = null;
   let angle = 0;
   let sx = 0; // position du pointeur, de -1 à 1
 
@@ -23,28 +26,42 @@ export function initAccueil(): void {
   section.addEventListener('pointerleave', relache);
   section.addEventListener('pointercancel', relache);
 
-  const montre = (i: number) => {
-    if (!vues || i === image) return;
-    const v = vues[i];
-    if (!v) return;
-    image = i;
-    // la vue est déjà chargée et décodée : le changement est immédiat, sans clignement
-    photo.src = v.src;
+  // le canvas ne remplace la photo que lorsqu'il bouge ; sinon la photo fixe reste visible
+  const montrer = (anime: boolean) => {
+    canvas.hidden = !anime;
+    photo.classList.toggle('est-cachee', anime);
   };
 
   boucle.ajouter('accueil', (t, dt) => {
-    const cible = calme.actif ? 0 : 3.4 * Math.sin(t * 0.55) * (1 - Math.abs(sx) * 0.7) + sx * 6;
-    angle = calme.actif ? 0 : amorti(angle, cible, 0.07, dt);
-    montre(Math.max(0, Math.min(28, Math.round((angle + 7) * 2))));
+    if (!vivant) return;
+    const cible = 3.4 * Math.sin(t * 0.55) * (1 - Math.abs(sx) * 0.7) + sx * 6;
+    angle = amorti(angle, cible, 0.07, dt);
+    vivant.tourner(angle); // angle libre, sans arrondi
   });
 
-  // Les 28 autres vues attendent que la page soit affichée : la photo de face suffit au premier coup d'œil.
+  let visible = false;
+  const regler = () => {
+    const anime = Boolean(vivant) && !calme.actif;
+    montrer(anime);
+    boucle.activer('accueil', anime && visible);
+  };
+  calme.ecouter(regler);
+
+  if (!webglDisponible()) return;
+  // après l'affichage de la page : la photo fixe suffit au premier coup d'œil
   plusTard(() => {
-    Promise.all(VUES.map((src) => charger(src).catch(() => null))).then((v) => {
-      const face = v[14];
-      if (!face) return;
-      vues = v.map((x) => x ?? face);
-      quandVisible(section, (oui) => boucle.activer('accueil', oui));
-    });
+    if (calme.actif) return; // rien à charger : le module ne servirait pas
+    import('./cannele-vivant')
+      .then(({ creerCannele }) => creerCannele(canvas, PHOTO, RELIEF))
+      .then((v) => {
+        if (!v) return;
+        vivant = v;
+        canvas.hidden = false; // le canvas doit avoir sa taille pour être ajusté
+        v.ajuster();
+        new ResizeObserver(() => v.ajuster()).observe(canvas);
+        quandVisible(section, (oui) => { visible = oui; regler(); });
+        regler();
+      })
+      .catch((e: unknown) => { console.warn('Cannelé vivant indisponible, photo fixe conservée', e); montrer(false); });
   });
 }
