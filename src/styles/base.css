@@ -1,0 +1,168 @@
+/* Socle : polices, couleurs, papier, boutons communs. */
+
+@font-face {
+  font-family: Stoke;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/polices/stoke-400.woff2') format('woff2');
+}
+@font-face {
+  font-family: Fahkwang;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/polices/fahkwang-400.woff2') format('woff2');
+}
+@font-face {
+  font-family: Fahkwang;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/polices/fahkwang-500.woff2') format('woff2');
+}
+
+:root {
+  --prune: #35192f;
+  --papier: #f3eef4;
+  --lilas: #e6dce6;
+  --texte-sur-prune: #e9dfe9;
+  --mention: #cdb9cb;
+  --survol: #7a3f70;
+  --bord-boite: #4a2943;
+  --chrome: linear-gradient(176deg, #fff 0%, #b9b5bd 14%, #f7f5f8 30%, #8d8792 46%, #4d4651 53%, #a7a2ab 62%, #fff 80%, #9d98a2 100%);
+  --stoke: Stoke, Georgia, serif;
+  --fahkwang: Fahkwang, 'Helvetica Neue', Arial, sans-serif;
+  /* unité « maquette téléphone » : 1 px à 390 px de large, jusqu'à une colonne de 560 px */
+  --q: calc(min(100cqw, 560px) / 390);
+  /* unité « maquette ordinateur » : 1 px à 1440 px de large, jusqu'à 1600 px */
+  --p: calc(min(100cqw, 1600px) / 1440);
+  color-scheme: light;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  container: page / inline-size;
+  background: var(--papier);
+  color: var(--prune);
+  font: 400 17px/1.55 var(--fahkwang);
+  text-align: center;
+  overflow-x: clip;
+}
+
+[hidden] { display: none !important; }
+img, canvas { display: block; }
+.est-cachee { opacity: 0; }
+img { max-width: 100%; height: auto; }
+button { font: inherit; color: inherit; }
+p, h1, h2 { margin: 0; }
+
+.papier { background: var(--papier) url('/images/papier/papier.webp') 0 0 / 1000px 1000px; }
+.papier.lilas { background-color: var(--lilas); background-blend-mode: multiply; }
+
+a { color: var(--prune); }
+a:hover { color: var(--survol); }
+
+.titre {
+  font: 400 30px/1.24 var(--stoke);
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 3px solid var(--survol);
+  outline-offset: 3px;
+}
+.sauces :focus-visible,
+.commande__texte :focus-visible { outline-color: var(--texte-sur-prune); }
+
+.visuellement-cache {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0; border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.evitement {
+  position: absolute;
+  left: 12px; top: -80px;
+  z-index: 10;
+  padding: 12px 18px;
+  background: var(--prune);
+  color: #fff;
+  border-radius: 4px;
+}
+.evitement:focus { top: 12px; color: #fff; }
+
+/* liens d'étape : soulignés, sans flèche */
+.lien-etape a {
+  display: inline-block;
+  padding: 12px 0;
+  font-weight: 500;
+  text-underline-offset: 6px;
+}
+
+.bouton-plein {
+  display: block;
+  padding: 16px 20px;
+  border-radius: 4px;
+  background: var(--prune);
+  color: #fff;
+  font-weight: 500;
+  text-align: center;
+  text-decoration: none;
+}
+.bouton-plein:hover { background: var(--survol); color: #fff; }
+
+.bouton-trait {
+  min-height: 48px;
+  padding: 0 10px;
+  border: 1px solid var(--prune);
+  border-radius: 4px;
+  background: transparent;
+  font: 500 17px/1.2 var(--fahkwang);
+  cursor: pointer;
+}
+.bouton-trait:hover { background: rgb(53 25 47 / 0.06); }
+
+.bouton-blanc {
+  width: 100%;
+  min-height: 60px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 4px;
+  background: #fff;
+  color: var(--prune);
+  font: 500 19px/1.2 var(--fahkwang);
+  cursor: pointer;
+}
+.bouton-blanc:hover { background: var(--texte-sur-prune); }
+
+/* pastille ronde d'une sauce : bordure prune quand elle est choisie */
+.pastille {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  padding: 4px;
+  box-sizing: border-box;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.pastille[aria-pressed='true'] { border-color: var(--prune); }
+.pastille img { width: 100%; height: 100%; object-fit: contain; }
+
+.seulement-ordinateur { display: none; }
+
+@media (min-width: 900px) {
+  body { font-size: 18px; line-height: 1.6; text-align: left; }
+  /* la maquette ordinateur n'équilibre que les titres des adresses et du récapitulatif */
+  .titre { font-size: 38px; line-height: 1.22; text-wrap: wrap; }
+  .adresses__titre, .commande .titre { text-wrap: balance; }
+  .seulement-ordinateur { display: inline; }
+}
