@@ -27,7 +27,7 @@ export const INFOS: Record<Sauce, InfoSauce> = {
   'Citron': { nom: 'Citron', cle: 'citron', texte: 'Crème de citron et ses zestes', pastille: img('billes', 'citron'), boite: img('cannele-boite', 'citron'), planches: planches('citron'), globe: { ordinateur: [-3, -68], telephone: [-6, -62] }, teinte: '#cfa63a' },
   'Pistache': { nom: 'Pistache', cle: 'pistache', texte: 'Crème de pistache torréfiée', pastille: img('billes', 'pistache'), boite: img('cannele-boite', 'pistache'), planches: planches('pistache'), globe: { ordinateur: [-33, -42], telephone: [-52, -46] }, teinte: '#7d873f' },
   'Praliné sésame noir': { nom: 'Praliné sésame noir', cle: 'sesame', texte: 'Praliné au sésame noir grillé', pastille: img('billes', 'sesame'), boite: img('cannele-boite', 'sesame'), planches: planches('sesame'), globe: { ordinateur: [-22, 48], telephone: [-44, 46] }, teinte: '#3f3c3a' },
-  'Nature': { nom: 'Nature', cle: 'nature', texte: 'Nature, sans rien ajouter', pastille: img('cannele-boite', 'nature'), boite: img('cannele-boite', 'nature'), planches: null, globe: null, teinte: '#8a4a1c' },
+  'Nature': { nom: 'Nature', cle: 'nature', texte: 'Nature, rien que la croûte', pastille: img('cannele-boite', 'nature'), boite: img('cannele-boite', 'nature'), planches: null, globe: null, teinte: '#8a4a1c' },
 };
 
 /** l'ordre du globe dans la maquette (pour la tabulation et le lecteur d'écran) */
