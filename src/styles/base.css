@@ -30,9 +30,9 @@
   --chrome: linear-gradient(176deg, #fff 0%, #b9b5bd 14%, #f7f5f8 30%, #8d8792 46%, #4d4651 53%, #a7a2ab 62%, #fff 80%, #9d98a2 100%);
   --stoke: Stoke, Georgia, serif;
   --fahkwang: Fahkwang, 'Helvetica Neue', Arial, sans-serif;
-  /* unité « maquette téléphone » : 1 px à 390 px de large, jusqu'à une colonne de 560 px */
+  /* unité « design téléphone » : 1 px à 390 px de large, jusqu'à une colonne de 560 px */
   --q: calc(min(100cqw, 560px) / 390);
-  /* unité « maquette ordinateur » : 1 px à 1440 px de large, jusqu'à 1600 px */
+  /* unité « design ordinateur » : 1 px à 1440 px de large, jusqu'à 1600 px */
   --p: calc(min(100cqw, 1600px) / 1440);
   color-scheme: light;
 }
@@ -161,7 +161,7 @@ a:hover { color: var(--survol); }
 
 @media (min-width: 900px) {
   body { font-size: 18px; line-height: 1.6; text-align: left; }
-  /* la maquette ordinateur n'équilibre que les titres des adresses et du récapitulatif */
+  /* le design ordinateur n'équilibre que les titres des adresses et du récapitulatif */
   .titre { font-size: 38px; line-height: 1.22; text-wrap: wrap; }
   .adresses__titre, .commande .titre { text-wrap: balance; }
   .seulement-ordinateur { display: inline; }

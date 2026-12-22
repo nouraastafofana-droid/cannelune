@@ -13,7 +13,7 @@ export interface InfoSauce {
   planches: readonly [string, string] | null;
   /** place sur le globe (degrés), ordinateur puis téléphone ; Nature n'y est pas */
   globe: { ordinateur: readonly [number, number]; telephone: readonly [number, number] } | null;
-  /** teinte de la sauce pour la 3D : médiane des pixels opaques de images/billes/*.webp (plus profonde que la moyenne du centre, trop claire) */
+  /** teinte de la sauce pour la 3D : médiane des pixels opaques des billes (public/images/billes/*.webp) (plus profonde que la moyenne du centre, trop claire) */
   teinte: string;
 }
 
@@ -31,5 +31,5 @@ export const INFOS: Record<Sauce, InfoSauce> = {
   'Nature': { nom: 'Nature', cle: 'nature', texte: "La croûte au caramel, le cœur moelleux, le rhum et la vanille, sans rien par-dessus.", pastille: img('cannele-boite', 'nature'), boite: img('cannele-boite', 'nature'), planches: null, globe: null, teinte: '#8a4a1c' },
 };
 
-/** l'ordre du globe dans la maquette (pour la tabulation et le lecteur d'écran) */
+/** l'ordre du globe dans le design d'origine (pour la tabulation et le lecteur d'écran) */
 export const ORDRE_GLOBE: readonly Sauce[] = ['Framboise et Timut', 'Caramel au miso', 'Praliné sésame noir', 'Chocolat et piment fumé', 'Citron', 'Pistache'];

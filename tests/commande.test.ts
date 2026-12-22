@@ -21,7 +21,7 @@ describe('départ', () => {
 });
 
 describe('règle des boîtes', () => {
-  // le tableau de docs/1-parcours.md, plus les cas limites de la recette
+  // la règle des boîtes, avec ses cas limites
   const cas: [number, number[], number][] = [
     [1, [3], 2], [3, [3], 0], [4, [6], 2], [5, [6], 1], [6, [6], 0], [7, [12], 5], [12, [12], 0],
     [13, [12, 3], 2], [17, [12, 6], 1], [18, [12, 6], 0], [19, [24], 5], [20, [24], 4], [24, [24], 0],
@@ -72,7 +72,7 @@ describe('accords', () => {
     expect(recapituler(choisirComptoir(etatInitial(), 'canal')).lieu).toBe('au Canal');
   });
 
-  it('détail de la commande, comme dans la maquette', () => {
+  it('détail de la commande, avec tous les accords', () => {
     const e = varier(avec(18));
     expect(recapituler(e).detail).toBe(
       '3 caramel au miso, 3 chocolat et piment fumé, 3 framboise et Timut, 3 citron, 2 pistache, 2 praliné sésame noir et 2 nature. Une boîte de 12 et une boîte de 6, sauce versée devant vous.',

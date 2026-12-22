@@ -1,6 +1,6 @@
 /**
  * Cannelé qui pivote en continu, à partir d'une seule photo et de son relief.
- * Remplace les 29 vues : aucun palier, et dix fois moins de données.
+ * Aucun palier entre deux angles, et dix fois moins de données qu'une série de photos.
  *
  * relief.bin : grille de 121 x 110 points, 5 entiers 16 bits par point
  * (glissement x et y, correction x et y, lumière), calculés pour photo de 1200 x 1088.

@@ -1,4 +1,4 @@
-// Disposition des boîtes, reprise des fonctions montreBoites et range de la maquette.
+// Disposition des boîtes, fonctions montreBoites et range du design d'origine.
 // Fonctions pures : on leur donne une taille de cadre, elles rendent des rectangles.
 
 import type { TailleBoite } from './commande';
@@ -86,7 +86,7 @@ export function forme(t: TailleBoite, format: Format): [number, number] {
 }
 
 export function range(tailles: readonly TailleBoite[], L: number, H: number, max: number, format: Format, echelle = 1, rapport?: (colonnes: number, rangs: number) => number): Rangement {
-  // comme la maquette : on descend de 2 px en 2 px, sans passer sous 30 px (à l'échelle du cadre)
+  // comme le design d'origine : on descend de 2 px en 2 px, sans passer sous 30 px (à l'échelle du cadre)
   const pas = 2 * echelle, plancher = 30 * echelle;
   type B = { t: TailleBoite; c: number; l: number; w: number; h: number };
   type R = { w: number; h: number; b: B[] };

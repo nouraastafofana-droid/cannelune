@@ -1,8 +1,8 @@
-// Amélioration 2 : des boîtes en relief.
+// Des boîtes en relief.
 // Chaque boîte est un vrai volume (fond, quatre parois avec épaisseur, couvercle ouvert sur sa charnière),
 // carton prune dehors, lilas pâle dedans, nom imprimé dans le couvercle. Les cannelés sont les photos
 // détourées, posées debout à leur vraie profondeur : la photo est ce qui donne faim.
-// Chaque boîte est dessinée dans son rectangle de la mise en page de la maquette, sous une même caméra.
+// Chaque boîte est dessinée dans son rectangle de la mise en page 2D, sous une même caméra.
 
 import {
   AmbientLight, BoxGeometry, BufferAttribute, CanvasTexture, Color, DirectionalLight, Group, HemisphereLight, Mesh,
@@ -16,7 +16,7 @@ import { amorti, calme } from '../outils';
 import { inscrire, reflets } from './moteur';
 
 // ---------- mesures de la boîte, en largeurs de cannelé (u) ----------
-const PAS_X = 0.92;          // écart entre deux cannelés côte à côte (comme la maquette)
+const PAS_X = 0.92;          // écart entre deux cannelés côte à côte (comme le design d'origine)
 let PAS_Z = 0.8;             // écart entre deux rangs (plus grand sur téléphone, voir regler)
 const PAROI = 0.05;          // épaisseur du carton
 const HAUT = 0.4;            // hauteur des parois : l'avant masque le pied des cannelés
@@ -87,7 +87,7 @@ function textureCouvercle(rapport: number): CanvasTexture {
     d.addColorStop(1, '#d9c8d8');
     g.fillStyle = d;
     g.fillRect(0, 0, c.width, c.height);
-    // la tranche du carton, prune, comme le bord du couvercle de la maquette
+    // la tranche du carton, prune, comme le bord du couvercle en 2D
     const bord = c.width * 0.012;
     g.strokeStyle = '#3f2039';
     g.lineWidth = bord * 2;
@@ -208,7 +208,7 @@ function construire(c: number, l: number): { scene: Scene; couvercle: Group; can
   couvercle.rotation.x = -OUVERT;
   scene.add(couvercle);
 
-  // cannelés, rang 0 au fond comme dans la maquette
+  // cannelés, rang 0 au fond comme en 2D
   const canneles: Cannele[] = [];
   const geoPhoto = new PlaneGeometry(1, PHOTO_H);
   geoPhoto.translate(0, PHOTO_H / 2 - PIED, 0);
@@ -301,7 +301,7 @@ export class Boites3D {
 
   arreter(): void { this.desinscrire(); }
 
-  /** Disposition des boîtes et des cannelés pour un cadre L × H : la même règle que la maquette, aux proportions de la 3D. */
+  /** Disposition des boîtes et des cannelés pour un cadre L × H : la même règle qu'en 2D, aux proportions de la 3D. */
   disposer(e: Etat, L: number, H: number, max: number, format: Format, echelle: number): Rangement {
     regler(format);
     const tailles = boites(e.boite.length);

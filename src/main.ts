@@ -20,7 +20,7 @@ const composer = initComposer(magasin);
 const recapitulatif = initRecapitulatif(magasin);
 
 // La 3D (three.js) n'arrive qu'à l'approche du globe, une fois la page affichée, et seulement si WebGL est là.
-// Sans WebGL, ou si elle échoue, la version de la maquette reste affichée.
+// Sans WebGL, ou si elle échoue, la version 2D reste affichée.
 if (webglDisponible()) plusTard(() => {
   quandProche(document.getElementById('sauces') ?? document.body, () => {
     import('./trois/globe3d')

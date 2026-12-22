@@ -1,4 +1,4 @@
-// Globe de la maquette, en 2D : fils dessinés sur deux canvas (derrière et devant la gravure),
+// Globe en 2D, version de secours sans WebGL : fils dessinés sur deux canvas (derrière et devant la gravure),
 // billes en HTML posées par-dessus. C'est aussi la version de secours sans WebGL.
 
 import { choisirSauce, type Magasin, type Sauce } from './commande';

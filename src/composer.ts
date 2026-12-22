@@ -6,7 +6,7 @@ import { dessinerOuvertes, majPlace, type Ouvertes, type Plan } from './boites';
 import { annoncer, el, large, trouve } from './outils';
 import type { Boites3D } from './trois/boites3d';
 
-/** Le cadre de l'atelier, mesuré, à l'échelle de la maquette. */
+/** Le cadre de l'atelier, mesuré, à l'échelle du design d'origine. */
 export function planAtelier(cadre: HTMLElement): Plan {
   const r = cadre.getBoundingClientRect();
   if (large.actif) {

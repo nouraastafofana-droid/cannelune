@@ -1,4 +1,4 @@
-// Amélioration 1 (revue avec les retouches de Nour) : les sauces font partie du globe.
+// Le globe en relief : les sauces font partie du globe.
 // Un seul objet three.js : fils chromés et billes dans la même scène, sous la même lumière.
 // Chaque bille est enfilée au croisement d'un méridien et d'un parallèle : le fil entre dans la bille
 // et en ressort, en se courbant à peine. Trois billes à l'avant, trois à l'arrière, à des hauteurs
@@ -16,7 +16,7 @@ import { amorti, calme, el, large, trouve } from '../outils';
 import { inscrire, reflets, siPerdu } from './moteur';
 
 const RAD = Math.PI / 180;
-const RECUL = 3.2; // distance de la caméra, en rayons du globe (comme la perspective de la maquette)
+const RECUL = 3.2; // distance de la caméra, en rayons du globe (comme la perspective du design d'origine)
 
 // Positions sur la grille de 20° (latitude, longitude) : trois devant (longitude proche de 0), trois derrière
 // (proche de 180), six hauteurs différentes, longitudes espacées d'au moins 40°.
@@ -32,7 +32,7 @@ const VITESSE = (Math.PI * 2) / 50; // un tour en 50 secondes
 const ECART = 14; // écart minimal, en px, entre la bille et son nom
 
 const FORMATS = {
-  // centre et rayon du globe dans le cadre de la maquette ; rayon d'une bille en rayons du globe
+  // centre et rayon du globe dans le cadre du design d'origine ; rayon d'une bille en rayons du globe
   // billes réduites d'environ 60 % par rapport à la première version (38 et 24 px de rayon)
   ordinateur: { W: 1440, H: 880, cx: 800, cy: 440, R: 330, bille: 0.4 * 38 / 330, fil: 0.0021 },
   telephone: { W: 390, H: 480, cx: 195, cy: 225, R: 138, bille: 0.4 * 24 / 138, fil: 0.0042 },
@@ -118,7 +118,7 @@ function tube(f: Fil, rb: number, base: number): void {
   f.geo.computeBoundingSphere();
 }
 
-/** Le verre du globe : un léger liseré clair sur le bord, comme le dégradé de la maquette. */
+/** Le verre du globe : un léger liseré clair sur le bord, comme le dégradé du globe 2D. */
 function verre(): ShaderMaterial {
   return new ShaderMaterial({
     transparent: true,
@@ -145,7 +145,7 @@ export function initGlobe3D(magasin: Magasin, arreterPlat: () => void): void {
   scene.environment = env;
   scene.add(new AmbientLight('#e9dfe9', 0.18));
   const soleil = new DirectionalLight('#ffffff', 1.7);
-  soleil.position.set(-0.28, 0.4, 0.87).multiplyScalar(5); // la lumière de la maquette : en haut à gauche
+  soleil.position.set(-0.28, 0.4, 0.87).multiplyScalar(5); // la lumière du design d'origine : en haut à gauche
   scene.add(soleil);
 
   const inclinaison = new Group();
@@ -173,7 +173,7 @@ export function initGlobe3D(magasin: Magasin, arreterPlat: () => void): void {
   const billes: Bille[] = ORDRE_GLOBE.map((nom) => {
     const g = GRILLE[nom] ?? [0, 0];
     const teinte = new Color(INFOS[nom].teinte);
-    // sauce épaisse et brillante, aux teintes profondes de images/billes/ : peu de reflets diffus, un vernis net
+    // sauce épaisse et brillante, aux teintes profondes des billes (public/images/billes/) : peu de reflets diffus, un vernis net
     const mesh = new Mesh(new SphereGeometry(1, 40, 28), new MeshPhysicalMaterial({
       color: teinte, roughness: 0.5, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 0.3,
     }));
@@ -266,7 +266,7 @@ export function initGlobe3D(magasin: Magasin, arreterPlat: () => void): void {
   stage.addEventListener('pointerup', lache);
   stage.addEventListener('pointercancel', (e) => { lache(e); vitesse = 0; });
 
-  // ----- la souris effleure : légère réponse, comme dans la maquette -----
+  // ----- la souris effleure : légère réponse, comme dans le design d'origine -----
   const souris: [number, number] = [0, 0];
   const vue: [number, number] = [0, 0];
   section.addEventListener('pointermove', (e) => {
@@ -353,7 +353,7 @@ export function initGlobe3D(magasin: Magasin, arreterPlat: () => void): void {
   siPerdu(() => {
     desinscrire();
     stage.classList.remove('globe--3d');
-    // retour à la version de la maquette
+    // retour à la version 2D
     import('../globe-plat').then((m) => m.initGlobePlat(magasin));
   });
 }

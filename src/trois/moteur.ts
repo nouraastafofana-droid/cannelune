@@ -47,7 +47,7 @@ export function reflets(): Texture {
 }
 
 let surPerte: (() => void)[] = [];
-/** Si le contexte WebGL est perdu, chaque partie revient à la version de la maquette. */
+/** Si le contexte WebGL est perdu, chaque partie revient à sa version 2D. */
 export function siPerdu(f: () => void): void { surPerte.push(f); }
 function perdu(): void {
   boucle.activer('3d', false);
