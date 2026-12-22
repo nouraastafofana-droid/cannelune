@@ -56,7 +56,7 @@ test('le globe choisit une sauce et mène au Nappomatic', async ({ page }) => {
   await expect(page.locator('[data-nappe-nom]')).toHaveText('Pistache');
   await expect(page.locator('#titre-nappomatic')).toBeFocused();
   // tant que rien n'est composé, la sauce remplit toutes les boîtes
-  await expect(page.locator('[data-recap-detail]')).toHaveText('17 pistache. Une boîte de 12 et une boîte de 6, nappage sur place.');
+  await expect(page.locator('[data-recap-detail]')).toHaveText('17 pistache. Une boîte de 12 et une boîte de 6, sauce versée devant vous.');
 });
 
 test('nombres, boîtes, places libres et accords', async ({ page }) => {
@@ -99,31 +99,31 @@ test('composer : une seule sauce, un peu de tout, un cannelé, place vide', asyn
   await expect(page.getByRole('radio', { name: 'Une seule sauce' })).toBeChecked();
   await expect(page.locator('[data-aide]')).toHaveText('Touchez une sauce, toute la commande la suit.');
   await sauces.getByRole('button', { name: /Citron/ }).click();
-  await expect(detail).toHaveText('17 citron. Une boîte de 12 et une boîte de 6, nappage sur place.');
+  await expect(detail).toHaveText('17 citron. Une boîte de 12 et une boîte de 6, sauce versée devant vous.');
   // toucher un cannelé passe en « Un peu de tout » sans mélanger ; la sauce suivante ne nappe que lui
   await atelier.getByRole('button', { name: /^Cannelé 1,/ }).click();
   await expect(page.getByRole('radio', { name: 'Un peu de tout' })).toBeChecked();
   await expect(atelier.getByRole('button', { name: 'Cannelé 1, citron, attend sa sauce' })).toBeVisible();
-  await expect(detail).toHaveText('17 citron. Une boîte de 12 et une boîte de 6, nappage sur place.');
+  await expect(detail).toHaveText('17 citron. Une boîte de 12 et une boîte de 6, sauce versée devant vous.');
   await sauces.getByRole('button', { name: /Pistache/ }).click();
   await expect(atelier.getByRole('button', { name: 'Cannelé 1, pistache' })).toBeVisible();
-  await expect(detail).toHaveText('16 citron et 1 pistache. Une boîte de 12 et une boîte de 6, nappage sur place.');
+  await expect(detail).toHaveText('16 citron et 1 pistache. Une boîte de 12 et une boîte de 6, sauce versée devant vous.');
   // ajouter un cannelé lui donne la sauce en main
   await atelier.getByRole('button', { name: 'Place libre, ajouter un cannelé' }).click();
   await expect(nombre(page)).toHaveText('18');
   await expect(atelier.getByRole('button', { name: 'Cannelé 18, pistache' })).toBeVisible();
   // en « Un peu de tout », le Nappomatic ne change que la sauce en main
   await page.getByRole('group', { name: 'Choisir une sauce' }).getByRole('button', { name: 'Framboise et Timut' }).click();
-  await expect(detail).toHaveText('16 citron et 2 pistache. Une boîte de 12 et une boîte de 6, nappage sur place.');
+  await expect(detail).toHaveText('16 citron et 2 pistache. Une boîte de 12 et une boîte de 6, sauce versée devant vous.');
   // choisir « Un peu de tout » répartit les sept choix, rappuyer propose une autre répartition
   await mode('Un peu de tout').click();
-  await expect(detail).toHaveText('3 caramel au miso, 3 chocolat et piment fumé, 3 framboise et Timut, 3 citron, 2 pistache, 2 praliné sésame noir et 2 nature. Une boîte de 12 et une boîte de 6, nappage sur place.');
+  await expect(detail).toHaveText('3 caramel au miso, 3 chocolat et piment fumé, 3 framboise et Timut, 3 citron, 2 pistache, 2 praliné sésame noir et 2 nature. Une boîte de 12 et une boîte de 6, sauce versée devant vous.');
   await expect(page.locator('[data-aide]')).toContainText('On a mélangé pour vous. Pour changer, prenez une sauce et touchez un cannelé.');
   await mode('Un peu de tout').click();
   await expect(detail).not.toHaveText(/^3 caramel au miso, 3 chocolat/);
   // revenir à « Une seule sauce » nappe tout avec la sauce en main
   await mode('Une seule sauce').click();
-  await expect(detail).toHaveText('18 framboise et Timut. Une boîte de 12 et une boîte de 6, nappage sur place.');
+  await expect(detail).toHaveText('18 framboise et Timut. Une boîte de 12 et une boîte de 6, sauce versée devant vous.');
 
   if (info.project.name === 'ordinateur' && !isMobile) {
     // plusieurs en glissant, clic enfoncé
@@ -139,7 +139,7 @@ test('composer : une seule sauce, un peu de tout, un cannelé, place vide', asyn
     await page.mouse.down();
     await page.mouse.move(b.x + b.width / 2, b.y + b.height - 6, { steps: 12 });
     await page.mouse.up();
-    await expect(detail).toHaveText('4 framboise et Timut et 14 pistache. Une boîte de 12 et une boîte de 6, nappage sur place.');
+    await expect(detail).toHaveText('4 framboise et Timut et 14 pistache. Une boîte de 12 et une boîte de 6, sauce versée devant vous.');
   }
 });
 
@@ -154,10 +154,10 @@ test('composer au clavier', async ({ page }) => {
   await expect(detail).toContainText('3 caramel au miso, 3 chocolat et piment fumé');
   await page.keyboard.press('ArrowLeft');
   await expect(page.getByRole('radio', { name: 'Une seule sauce' })).toBeChecked();
-  await expect(detail).toHaveText('17 caramel au miso. Une boîte de 12 et une boîte de 6, nappage sur place.');
+  await expect(detail).toHaveText('17 caramel au miso. Une boîte de 12 et une boîte de 6, sauce versée devant vous.');
   await page.getByRole('group', { name: 'Sauce à poser' }).getByRole('button', { name: /Nature/ }).focus();
   await page.keyboard.press('Enter');
-  await expect(detail).toHaveText('17 nature. Une boîte de 12 et une boîte de 6, nappage sur place.');
+  await expect(detail).toHaveText('17 nature. Une boîte de 12 et une boîte de 6, sauce versée devant vous.');
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Cannelé 1, nature' })).toBeFocused();
   await page.keyboard.press('ArrowRight');

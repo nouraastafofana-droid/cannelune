@@ -267,7 +267,7 @@ export function recapituler(e: Etat): Recapitulatif {
   const lieu = LIEUX[e.comptoir];
   return {
     titre: `${quantite(e.boite.length)} à retirer ${lieu}`,
-    detail: `${contenu(e)}. ${emballage(e)}, nappage sur place.`,
+    detail: `${contenu(e)}. ${emballage(e)}, sauce versée devant vous.`,
     contenu: contenu(e),
     emballage: emballage(e),
     lieu,

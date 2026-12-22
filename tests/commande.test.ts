@@ -75,9 +75,9 @@ describe('accords', () => {
   it('détail de la commande, comme dans la maquette', () => {
     const e = varier(avec(18));
     expect(recapituler(e).detail).toBe(
-      '3 caramel au miso, 3 chocolat et piment fumé, 3 framboise et Timut, 3 citron, 2 pistache, 2 praliné sésame noir et 2 nature. Une boîte de 12 et une boîte de 6, nappage sur place.',
+      '3 caramel au miso, 3 chocolat et piment fumé, 3 framboise et Timut, 3 citron, 2 pistache, 2 praliné sésame noir et 2 nature. Une boîte de 12 et une boîte de 6, sauce versée devant vous.',
     );
-    expect(recapituler(avec(1)).detail).toBe('1 caramel au miso. Une boîte de 3, nappage sur place.');
+    expect(recapituler(avec(1)).detail).toBe('1 caramel au miso. Une boîte de 3, sauce versée devant vous.');
   });
 });
 
