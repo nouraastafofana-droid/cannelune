@@ -11,7 +11,7 @@ import {
 } from 'three';
 import { boites, SAUCES, type Etat, type Sauce, type TailleBoite } from '../commande';
 import { INFOS } from '../donnees';
-import { forme, range, type Caisse, type Format, type Place, type Rangement } from '../disposition';
+import { forme, range, type Caisse, type Format, type Partie, type Place, type Rangement } from '../disposition';
 import { amorti, calme } from '../outils';
 import { inscrire, reflets } from './moteur';
 
@@ -21,17 +21,24 @@ let PAS_Z = 0.8;             // écart entre deux rangs (plus grand sur téléph
 const PAROI = 0.05;          // épaisseur du carton
 const HAUT = 0.4;            // hauteur des parois : l'avant masque le pied des cannelés
 const JEU = 0.06;            // un peu d'air entre les cannelés et les parois
-let OUVERT = 2.04;           // couvercle ouvert (117°), en radians ; plus ouvert sur téléphone (voir regler)
+let OUVERT = 2.04;           // couvercle ouvert (117°), en radians ; autrement sur téléphone (voir regler)
 const PHOTO_H = 1.156;       // proportions des photos (320 × 370)
 const PIED = 0.105;          // le pied du cannelé est à 9 % du bas de la photo
 let PLONGEE = 27 * Math.PI / 180;
 
-/** Sur téléphone, les rangs s’écartent et la vue plonge un peu plus : chaque cannelé garde une zone à toucher assez haute. */
+/** Part de la hauteur dessinée laissée au couvercle sur téléphone (0 : couvercle entier, comme sur ordinateur). */
+let BANDE = 0;
+
+/**
+ * Sur téléphone, les rangs s’écartent et la vue plonge un peu plus : chaque cannelé garde une zone à toucher assez haute.
+ * Le couvercle n'y est plus qu'une bande basse, presque droite, qui porte le nom : moins d'un cinquième de la hauteur.
+ */
 function regler(format: Format): void {
-  PAS_Z = format === 'telephone' ? 1.37 : 0.8;
-  PLONGEE = (format === 'telephone' ? 33 : 27) * Math.PI / 180;
-  // sur téléphone, le couvercle bascule plus loin en arrière : il prend moins de hauteur, les cannelés gagnent en taille
-  OUVERT = (format === 'telephone' ? 140 : 117) * Math.PI / 180;
+  const tel = format === 'telephone';
+  PAS_Z = tel ? 1.75 : 0.8;
+  PLONGEE = (tel ? 33 : 27) * Math.PI / 180;
+  OUVERT = (tel ? 100 : 117) * Math.PI / 180;
+  BANDE = tel ? 0.18 : 0;
 }
 const INCLINAISON_MAX = 5 * Math.PI / 180; // la vue bouge de quelques degrés, sous 8°
 
@@ -73,7 +80,7 @@ function textureOmbre(): Texture {
 
 /** Intérieur du couvercle : lilas pâle et le nom imprimé (le logo, jamais retapé). */
 let logo: HTMLImageElement | null = null;
-function textureCouvercle(rapport: number): CanvasTexture {
+function textureCouvercle(rapport: number, bande: boolean): CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 1024;
   c.height = Math.round(1024 * rapport);
@@ -99,8 +106,9 @@ function textureCouvercle(rapport: number): CanvasTexture {
     g.fillStyle = o;
     g.fillRect(bord, c.height * 0.8, c.width - 2 * bord, c.height * 0.2 - bord);
     if (logo?.complete && logo.naturalWidth) {
-      const w = c.width * 0.62, h = w * (238 / 1212);
-      g.drawImage(logo, (c.width - w) / 2, c.height * 0.42 - h / 2, w, h);
+      // sur une bande, le nom se loge dans la moitié haute : le haut des cannelés du fond passe devant le bas
+      const w = bande ? Math.min(c.width * 0.62, c.height * 0.46 * (1212 / 238)) : c.width * 0.62, h = w * (238 / 1212);
+      g.drawImage(logo, (c.width - w) / 2, c.height * (bande ? 0.3 : 0.42) - h / 2, w, h);
     }
     tx.needsUpdate = true;
   };
@@ -134,6 +142,10 @@ interface Modele {
   camera: PerspectiveCamera;
   colonnes: number; rangs: number;
   couvercle: Group;
+  /** le carton du couvercle : sur téléphone, une bande qui se déplie en se refermant */
+  plaque: Mesh;
+  /** longueur du couvercle ouvert, en part de la profondeur de la boîte (1 : entier) */
+  longueur: number;
   canneles: Cannele[];
   /** cadrage : la boîte remplit ce rectangle de l'hôte */
   rect: { x: number; y: number; w: number; h: number };
@@ -149,7 +161,43 @@ function placerCamera(cam: PerspectiveCamera, d: number, lacet: number, tang: nu
   cam.lookAt(CIBLE);
 }
 
-function construire(c: number, l: number): { scene: Scene; couvercle: Group; canneles: Cannele[]; points: Vector3[] } {
+/** Les coins qui servent au cadrage : boîte, couvercle ouvert de longueur `lc`, haut des photos. */
+function coins(c: number, l: number, lc: number): Vector3[] {
+  const { w, d } = interieur(c, l);
+  const W = w + 2 * PAROI, D = d + 2 * PAROI;
+  const points: Vector3[] = [];
+  for (const x of [-W / 2, W / 2]) for (const y of [-0.04, HAUT]) for (const z of [-D / 2, D / 2]) points.push(new Vector3(x, y, z));
+  const dir = new Vector3(0, Math.sin(OUVERT), Math.cos(OUVERT));
+  for (const x of [-W / 2, W / 2]) points.push(new Vector3(x, HAUT, -D / 2).addScaledVector(dir, lc));
+  for (const x of [-w / 2, w / 2]) points.push(new Vector3(x, PHOTO_H - PIED, d / 2 - PAS_Z / 2));
+  return points;
+}
+
+/**
+ * Longueur du couvercle. Entier sur ordinateur ; sur téléphone, assez court pour que la bande
+ * (du haut de la paroi arrière au bord du couvercle) ne prenne que la part BANDE de la hauteur à l'écran.
+ */
+const longueurs = new Map<string, number>();
+function longueurCouvercle(c: number, l: number): number {
+  const D = interieur(c, l).d + 2 * PAROI;
+  if (!BANDE) return D;
+  const cle = `${c}x${l}x${PAS_Z}x${OUVERT}x${PLONGEE}x${BANDE}`;
+  const connue = longueurs.get(cle);
+  if (connue !== undefined) return connue;
+  const cam = camNeutre(c, l);
+  const charniere = new Vector3(0, HAUT, -D / 2).project(cam).y;
+  const part = (lc: number) => {
+    const b = projeter(coins(c, l, lc), cam);
+    const bord = new Vector3(0, HAUT, -D / 2).addScaledVector(new Vector3(0, Math.sin(OUVERT), Math.cos(OUVERT)), lc).project(cam).y;
+    return (bord - charniere) / (b.y1 - b.y0);
+  };
+  let a = 0.05, z = D;
+  for (let k = 0; k < 30; k++) { const m = (a + z) / 2; if (part(m) > BANDE) z = m; else a = m; }
+  longueurs.set(cle, a);
+  return a;
+}
+
+function construire(c: number, l: number): { scene: Scene; couvercle: Group; plaque: Mesh; longueur: number; canneles: Cannele[]; points: Vector3[] } {
   const scene = new Scene();
   scene.environment = reflets();
   scene.add(new HemisphereLight('#fbf6fb', '#6b4463', 1.1));
@@ -197,10 +245,11 @@ function construire(c: number, l: number): { scene: Scene; couvercle: Group; can
   // couvercle : charnière sur le haut de la paroi arrière, nom imprimé dedans
   const couvercle = new Group();
   couvercle.position.set(0, HAUT, -D / 2);
-  const geoC = new BoxGeometry(W, 0.05, D);
-  geoC.translate(0, 0, D / 2);
+  const lc = longueurCouvercle(c, l);
+  const geoC = new BoxGeometry(W, 0.05, lc);
+  geoC.translate(0, 0, lc / 2);
   const dehors = new MeshStandardMaterial({ color: '#3f2039', roughness: 0.8 });
-  const dedansC = new MeshStandardMaterial({ map: textureCouvercle(D / W), roughness: 0.85 });
+  const dedansC = new MeshStandardMaterial({ map: textureCouvercle(lc / W, lc < D), roughness: 0.85 });
   // ordre des faces de BoxGeometry : +x, -x, +y, -y, +z, -z ; l'intérieur est la face du dessous (-y)
   const mats: Material[] = [dehors, dehors, dehors, dedansC, dehors, dehors];
   const plaque = new Mesh(geoC, mats);
@@ -231,13 +280,7 @@ function construire(c: number, l: number): { scene: Scene; couvercle: Group; can
     }
   }
 
-  // les coins qui servent au cadrage (boîte, couvercle ouvert, haut des photos)
-  const points: Vector3[] = [];
-  for (const x of [-W / 2, W / 2]) for (const y of [-0.04, HAUT]) for (const z of [-D / 2, D / 2]) points.push(new Vector3(x, y, z));
-  const dir = new Vector3(0, Math.sin(OUVERT), Math.cos(OUVERT));
-  for (const x of [-W / 2, W / 2]) points.push(new Vector3(x, HAUT, -D / 2).addScaledVector(dir, D));
-  for (const x of [-w / 2, w / 2]) points.push(new Vector3(x, PHOTO_H - PIED, d / 2 - PAS_Z / 2));
-  return { scene, couvercle, canneles, points };
+  return { scene, couvercle, plaque, longueur: lc / D, canneles, points: coins(c, l, lc) };
 }
 
 const DISTANCE = (c: number, l: number) => Math.max(c * PAS_X, l * PAS_Z) * 3.1 + 2;
@@ -264,7 +307,7 @@ const camNeutre = (c: number, l: number) => {
 /** Rapport hauteur / largeur à l'écran d'une boîte de c colonnes et l rangs. */
 const rapports = new Map<string, number>();
 function rapport(c: number, l: number): number {
-  const cle = `${c}x${l}x${PAS_Z}x${OUVERT}`;
+  const cle = `${c}x${l}x${PAS_Z}x${OUVERT}x${BANDE}`;
   let r = rapports.get(cle);
   if (r === undefined) {
     const { points } = construire(c, l);
@@ -285,7 +328,10 @@ export class Boites3D {
   /** le cannelé qui attend sa sauce reste un peu soulevé (-1 : aucun) */
   private choisi = -1;
   private fermeture = -1; // 0 → 1 pendant que les couvercles se rabattent
+  private ouverture = -1; // 0 → 1 pendant qu'un couvercle s'ouvre (changement de boîte sur téléphone)
   private quandFerme: (() => void) | null = null;
+  /** index du premier cannelé dessiné (sur téléphone, une seule boîte de la commande est ouverte) */
+  private debut = 0;
   private desinscrire: () => void;
 
   constructor(hote: HTMLElement) {
@@ -301,29 +347,57 @@ export class Boites3D {
 
   arreter(): void { this.desinscrire(); }
 
-  /** Disposition des boîtes et des cannelés pour un cadre L × H : la même règle qu'en 2D, aux proportions de la 3D. */
-  disposer(e: Etat, L: number, H: number, max: number, format: Format, echelle: number): Rangement {
+  /**
+   * Disposition des boîtes et des cannelés pour un cadre L × H : la même règle qu'en 2D, aux proportions de la 3D.
+   * Avec `partie`, seules ces boîtes sont dessinées, à partir du cannelé `debut`, dans un cadre de hauteur `haut`.
+   */
+  disposer(e: Etat, L: number, H: number, max: number, format: Format, echelle: number, partie?: Partie): Rangement {
     regler(format);
-    const tailles = boites(e.boite.length);
-    const rg = range(tailles, L, H, max, format, echelle, rapport);
-    const cle = `${tailles.join('+')}|${Math.round(L)}|${Math.round(H)}|${format}`;
+    const tailles = partie?.tailles ?? boites(e.boite.length);
+    const rg = range(tailles, L, H, max, format, echelle, rapport, partie?.haut);
+    const cle = `${tailles.join('+')}|${partie?.debut ?? 0}|${Math.round(L)}|${Math.round(H)}|${Math.round(partie?.haut ?? 0)}|${format}`;
     if (cle !== this.cle) {
       this.cle = cle;
+      this.debut = partie?.debut ?? 0;
       this.modeles = rg.caisses.map((cs, i) => this.modele(tailles[i] as TailleBoite, cs, format));
+      if (this.fermeture < 0) this.ouvrir();
     }
     this.appliquer(e, false);
-    return { ...rg, places: this.projeterPlaces(rg) };
+    const places = this.projeterPlaces(rg).map((pl) => ({ ...pl, index: pl.index + this.debut }));
+    return { ...rg, places };
+  }
+
+  /** Hauteur de la plus haute de ces boîtes dessinée seule : le cadre garde cette hauteur quand on passe de l'une à l'autre. */
+  hauteur(tailles: readonly TailleBoite[], L: number, H: number, max: number, format: Format, echelle: number): number {
+    regler(format);
+    return Math.max(...[...new Set(tailles)].map((t) => range([t], L, H, max, format, echelle, rapport).haut));
+  }
+
+  /** Le couvercle s'ouvre et les cannelés apparaissent (on vient de choisir cette boîte). */
+  animerOuverture(): void {
+    if (calme.actif || this.fermeture >= 0) return;
+    this.ouverture = 0;
+    this.voiler(0);
+    this.poserCouvercles(0);
+  }
+
+  /** Couvercles entre fermés (0) et ouverts (1) : la bande se déplie pour couvrir toute la boîte quand elle se rabat. */
+  private poserCouvercles(k: number): void {
+    for (const m of this.modeles) {
+      m.couvercle.rotation.x = -OUVERT * k;
+      m.plaque.scale.z = 1 / m.longueur + (1 - 1 / m.longueur) * k;
+    }
   }
 
   private modele(t: TailleBoite, cs: Caisse, format: Format): Modele {
     const [c, l] = forme(t, format);
-    const { scene, couvercle, canneles, points } = construire(c, l);
+    const { scene, couvercle, plaque, longueur, canneles, points } = construire(c, l);
     const cam = camNeutre(c, l);
     const b = projeter(points, cam);
     // la boîte remplit la largeur de son rectangle et se pose sur son bas
     const plein = (2 * cs.w) / (b.x1 - b.x0);
     const decalage: [number, number] = [((b.x0 + 1) / 2) * plein, ((1 - b.y0) / 2) * plein - cs.h];
-    return { scene, camera: cam, colonnes: c, rangs: l, couvercle, canneles, rect: { x: cs.x, y: cs.y, w: cs.w, h: cs.h }, plein, decalage };
+    return { scene, camera: cam, colonnes: c, rangs: l, couvercle, plaque, longueur, canneles, rect: { x: cs.x, y: cs.y, w: cs.w, h: cs.h }, plein, decalage };
   }
 
   /** Les zones à toucher : la photo de chaque cannelé à l'écran, coupée là où commence le rang de devant. */
@@ -377,7 +451,7 @@ export class Boites3D {
 
   appliquer(e: Etat, animer = true): void {
     const tx = photos();
-    let i = 0;
+    let i = this.debut;
     for (const m of this.modeles) {
       for (const can of m.canneles) {
         const s = e.boite[i++];
@@ -404,9 +478,10 @@ export class Boites3D {
   /** Couvercles rouverts (après « Modifier ma commande »). */
   ouvrir(): void {
     this.fermeture = -1;
+    this.ouverture = -1;
     this.quandFerme = null;
     this.voiler(1);
-    for (const m of this.modeles) m.couvercle.rotation.x = -OUVERT;
+    this.poserCouvercles(1);
   }
 
   private rendre(r: WebGLRenderer, _t: number, brut: number, W: number, H: number): void {
@@ -419,12 +494,20 @@ export class Boites3D {
     if (this.fermeture >= 0) {
       this.fermeture = Math.min(1, this.fermeture + dt / 0.55);
       const k = this.fermeture < 0.5 ? 2 * this.fermeture ** 2 : 1 - (-2 * this.fermeture + 2) ** 2 / 2;
-      for (const m of this.modeles) m.couvercle.rotation.x = -OUVERT * (1 - k);
+      this.poserCouvercles(1 - k);
       // les photos des cannelés dépassent du bord de la boîte : elles s'effacent pendant que le couvercle passe
       // au-dessus d'elles, sinon on les voit à travers lui, comme s'il était transparent
       const u = Math.min(1, Math.max(0, (k - 0.4) / 0.4));
       this.voiler(1 - u * u * (3 - 2 * u));
       if (this.fermeture >= 1) { const f = this.quandFerme; this.quandFerme = null; this.fermeture = 2; f?.(); }
+    } else if (this.ouverture >= 0) {
+      // l'inverse, en plus court : le couvercle se relève, puis les cannelés apparaissent
+      this.ouverture = Math.min(1, this.ouverture + dt / 0.42);
+      const o = this.ouverture;
+      this.poserCouvercles(o * o * (3 - 2 * o));
+      const u = Math.min(1, Math.max(0, (o - 0.3) / 0.6));
+      this.voiler(u * u * (3 - 2 * u));
+      if (o >= 1) this.ouverture = -1;
     }
     r.setScissorTest(true);
     const pr = 1;
@@ -432,7 +515,7 @@ export class Boites3D {
     for (const m of this.modeles) {
       for (const can of m.canneles) {
         if (can.leve > 0) can.leve = Math.max(0, can.leve - dt / 0.36);
-        const h = Math.max(Math.sin(can.leve * Math.PI) * 0.09, n++ === this.choisi ? 0.07 : 0);
+        const h = Math.max(Math.sin(can.leve * Math.PI) * 0.09, this.debut + n++ === this.choisi ? 0.07 : 0);
         can.photo.position.y = h;
         can.ombre.scale.setScalar(1 - h * 1.5);
       }

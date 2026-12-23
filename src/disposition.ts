@@ -76,16 +76,20 @@ export interface Rangement {
 
 export type Format = 'ordinateur' | 'telephone';
 
-/**
- * Range les boîtes ouvertes dans un cadre L × H : cherche la plus grande taille de cannelé u qui tient.
- * Sur téléphone, la boîte de 24 passe en 4 colonnes et 6 rangs, et le cadre prend la hauteur qu'il faut.
- */
-/** Forme (colonnes, rangs) d'une boîte de chaque taille ; sur téléphone la boîte de 24 passe en 4 × 6. */
-export function forme(t: TailleBoite, format: Format): [number, number] {
-  return t === 24 ? (format === 'telephone' ? [4, 6] : [6, 4]) : t === 12 ? [4, 3] : t === 6 ? [3, 2] : [3, 1];
+/** Une partie de la commande : les boîtes à dessiner, l'index de leur premier cannelé et la hauteur du cadre. */
+export interface Partie { tailles: TailleBoite[]; debut: number; haut: number; }
+
+/** Forme (colonnes, rangs) d'une boîte de chaque taille : la boîte de 24 a 6 colonnes et 4 rangs, assez basse pour tenir dans un écran de téléphone. */
+export function forme(t: TailleBoite, _format?: Format): [number, number] {
+  return t === 24 ? [6, 4] : t === 12 ? [4, 3] : t === 6 ? [3, 2] : [3, 1];
 }
 
-export function range(tailles: readonly TailleBoite[], L: number, H: number, max: number, format: Format, echelle = 1, rapport?: (colonnes: number, rangs: number) => number): Rangement {
+/**
+ * Range les boîtes ouvertes dans un cadre L × H : cherche la plus grande taille de cannelé u qui tient.
+ * Sur téléphone, le cadre prend la hauteur qu'il faut ; avec `hauteur`, il prend cette hauteur-là
+ * et les boîtes y sont centrées (une boîte à la fois, dans un cadre qui ne change pas de taille).
+ */
+export function range(tailles: readonly TailleBoite[], L: number, H: number, max: number, format: Format, echelle = 1, rapport?: (colonnes: number, rangs: number) => number, hauteur?: number): Rangement {
   // comme le design d'origine : on descend de 2 px en 2 px, sans passer sous 30 px (à l'échelle du cadre)
   const pas = 2 * echelle, plancher = 30 * echelle;
   type B = { t: TailleBoite; c: number; l: number; w: number; h: number };
@@ -118,7 +122,7 @@ export function range(tailles: readonly TailleBoite[], L: number, H: number, max
   const haut = q(rangs.reduce((a, x) => a + x.h, 0) + (rangs.length - 1) * 0.35 * u);
   const caisses: Caisse[] = [];
   const places: Place[] = [];
-  let y = format === 'telephone' ? 0 : (H - haut) / 2;
+  let y = hauteur !== undefined ? (hauteur - haut) / 2 : format === 'telephone' ? 0 : (H - haut) / 2;
   let i = 0;
   for (const g of rangs) {
     let x = (L - g.w) / 2;
@@ -144,5 +148,5 @@ export function range(tailles: readonly TailleBoite[], L: number, H: number, max
     }
     y += g.h + 0.35 * u;
   }
-  return { caisses, places, haut, u };
+  return { caisses, places, haut: hauteur ?? haut, u };
 }

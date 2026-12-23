@@ -268,6 +268,61 @@
 }
 .composer .lien-etape { margin-top: 16px; }
 
+/* téléphone, plusieurs boîtes : une ouverte, les autres fermées en vignettes au-dessus */
+.vignettes {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 14px auto 0;
+  width: calc(340 * var(--q));
+}
+.vignette {
+  position: relative;
+  flex: 1 1 0;
+  max-width: 124px;
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid rgb(53 25 47 / 0.28);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.4);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+.vignette:hover { border-color: var(--prune); }
+.vignette__boite { flex: none; width: 38px; height: auto; }
+.vignette__texte { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; }
+.vignette__taille { font: 400 21px/1 var(--stoke); }
+.vignette__sauces { display: flex; flex-wrap: wrap; gap: 3px; }
+.vignette__point {
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  background: var(--teinte);
+  box-shadow: inset 0 -1.5px 2px rgb(0 0 0 / 0.28);
+}
+/* la boîte ouverte : cadre plein et une pointe vers la boîte, dessous */
+.vignette.est-ouverte { border: 2px solid var(--prune); padding: 5px 7px; background: var(--lilas); }
+.vignette.est-ouverte::after {
+  content: '';
+  position: absolute;
+  left: 50%; bottom: -8px;
+  width: 12px; height: 12px;
+  background: var(--lilas);
+  border: solid var(--prune);
+  border-width: 0 2px 2px 0;
+  transform: translateX(-50%) rotate(45deg);
+}
+/* en 2D, la boîte qu'on vient d'ouvrir apparaît en fondu */
+.atelier.est-ouverte { animation: ouverture 0.28s ease-out; }
+@keyframes ouverture { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .vignette { transition: none; }
+  .atelier.est-ouverte { animation: none; }
+}
+
 /* boîtes ouvertes (atelier et récapitulatif) : dos, cannelés, avant */
 .caisse {
   position: absolute;

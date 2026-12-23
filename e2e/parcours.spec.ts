@@ -150,34 +150,32 @@ test('rester appuyé sur + fait défiler de plus en plus vite', async ({ page })
   await page.locator('#boites').scrollIntoViewIfNeeded();
   const b = await plus(page).boundingBox();
   if (!b) throw new Error('bouton introuvable');
-  // note l'heure de chaque changement du nombre pendant l'appui
+  // note l'heure de chaque changement du nombre, jusqu'à 30 (la machine de test peut être lente : on compte des pas, pas des secondes)
   const releve = page.evaluate(() => new Promise<number[]>((ok) => {
     const champ = document.querySelector<HTMLInputElement>('[data-nombre]')!;
     const temps: number[] = [];
     let v = champ.value;
-    const t0 = performance.now();
     const lire = () => {
       if (champ.value !== v) { v = champ.value; temps.push(performance.now()); }
-      if (performance.now() - t0 < 2500) requestAnimationFrame(lire); else ok(temps);
+      if (Number(v) < 30) requestAnimationFrame(lire); else ok(temps);
     };
     lire();
   }));
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
   await page.mouse.down();
-  await page.waitForTimeout(2000);
-  await page.mouse.up();
   const temps = await releve;
+  await page.mouse.up();
   const apres = await nombre(page).inputValue();
   await page.waitForTimeout(600);
   // le relâchement arrête tout : ni pas de plus, ni clic compté en trop
   await expect(nombre(page)).toHaveValue(apres);
-  expect(temps.length).toBeGreaterThan(8);
   const ecarts = temps.slice(1).map((t, i) => t - temps[i]!);
   const moyenne = (l: number[]) => l.reduce((x, y) => x + y, 0) / l.length;
   expect(moyenne(ecarts.slice(-3))).toBeLessThan(moyenne(ecarts.slice(0, 3)));
   // jusqu'à 50, pas plus loin
   await page.mouse.down();
-  await page.waitForTimeout(4000);
+  await expect(nombre(page)).toHaveValue('50', { timeout: 20_000 });
+  await page.waitForTimeout(500);
   await page.mouse.up();
   await expect(nombre(page)).toHaveValue('50');
 });
@@ -201,7 +199,8 @@ test('composer : une seule sauce, un peu de tout, un cannelé, place vide', asyn
   await sauces.getByRole('button', { name: /Pistache/ }).click();
   await expect(atelier.getByRole('button', { name: 'Cannelé 1, pistache' })).toBeVisible();
   await expect(detail).toHaveText('16 citron et 1 pistache. Une boîte de 12 et une boîte de 6, sauce versée devant vous.');
-  // ajouter un cannelé lui donne la sauce en main
+  // ajouter un cannelé lui donne la sauce en main ; sur téléphone, la place libre est dans la deuxième boîte, à ouvrir
+  if (info.project.name === 'telephone') await page.getByRole('button', { name: /^Boîte 2 sur 2, de 6/ }).click();
   await atelier.getByRole('button', { name: 'Place libre, ajouter un cannelé' }).click();
   await expect(nombre(page)).toHaveValue('18');
   await expect(atelier.getByRole('button', { name: 'Cannelé 18, pistache' })).toBeVisible();
@@ -236,7 +235,7 @@ test('composer : une seule sauce, un peu de tout, un cannelé, place vide', asyn
   }
 });
 
-test('composer au clavier', async ({ page }) => {
+test('composer au clavier', async ({ page }, info) => {
   const atelier = page.locator('[data-atelier]');
   const detail = page.locator('[data-recap-detail]');
   await atelier.scrollIntoViewIfNeeded();
@@ -251,13 +250,30 @@ test('composer au clavier', async ({ page }) => {
   await page.getByRole('group', { name: 'Sauce à poser' }).getByRole('button', { name: /Nature/ }).focus();
   await page.keyboard.press('Enter');
   await expect(detail).toHaveText('17 nature. Une boîte de 12 et une boîte de 6, sauce versée devant vous.');
-  await page.keyboard.press('Tab');
+  const telephone = info.project.name === 'telephone';
+  if (telephone) {
+    // sur téléphone, les vignettes des boîtes viennent avant les cannelés
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Boîte 1 sur 2, de 12 : 12 nature, ouverte' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+  } else await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Cannelé 1, nature' })).toBeFocused();
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('button', { name: 'Cannelé 2, nature' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: 'Cannelé 2, nature, attend sa sauce' })).toBeFocused();
   await page.keyboard.press('End');
+  if (telephone) {
+    // End reste dans la boîte ouverte ; la deuxième s'ouvre depuis sa vignette, au clavier
+    await expect(page.getByRole('button', { name: 'Cannelé 12, nature' })).toBeFocused();
+    await page.getByRole('button', { name: 'Boîte 2 sur 2, de 6 : 5 nature et une place libre' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: 'Boîte 2 sur 2, de 6 : 5 nature et une place libre, ouverte' })).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Cannelé 13, nature' })).toBeFocused();
+    await page.keyboard.press('End');
+  }
   await expect(page.getByRole('button', { name: 'Place libre, ajouter un cannelé' })).toBeFocused();
 });
 
@@ -336,4 +352,37 @@ test('mentions légales : un seul lien dans la note, une page sans script', asyn
   expect(s.erreurs).toEqual([]);
   expect(s.externes).toEqual([]);
   await c.close();
+});
+
+test('téléphone : une boîte ouverte à la fois, les autres en vignettes', async ({ page }, info) => {
+  test.skip(info.project.name !== 'telephone', 'disposition propre au téléphone');
+  const s = surveiller(page);
+  await page.locator('#boites').scrollIntoViewIfNeeded();
+  await nombre(page).fill('41');
+  await nombre(page).press('Enter');
+  const atelier = page.locator('[data-atelier]');
+  const vignettes = page.getByRole('group', { name: 'Vos boîtes : une seule est ouverte à la fois' }).getByRole('button');
+  await atelier.scrollIntoViewIfNeeded();
+  await expect(vignettes).toHaveCount(3);
+  await expect(vignettes.nth(0)).toHaveAttribute('aria-pressed', 'true');
+  await expect(vignettes.nth(2)).toHaveAccessibleName('Boîte 3 sur 3, de 6 : 5 caramel au miso et une place libre');
+  await expect(atelier.locator('.place')).toHaveCount(24);
+  const hauteur = (await atelier.boundingBox())?.height;
+  // toucher une vignette ouvre sa boîte et referme l'autre ; le cadre garde sa hauteur
+  await vignettes.nth(1).click();
+  await expect(vignettes.nth(1)).toHaveAttribute('aria-pressed', 'true');
+  await expect(vignettes.nth(0)).toHaveAttribute('aria-pressed', 'false');
+  await expect(atelier.locator('.place')).toHaveCount(12);
+  await expect(atelier.locator('.place').first()).toHaveAccessibleName('Cannelé 25, caramel au miso');
+  expect((await atelier.boundingBox())?.height).toBe(hauteur);
+  // les deux modes agissent toujours sur toutes les boîtes
+  await page.locator('label.mode', { hasText: 'Un peu de tout' }).click();
+  await expect(page.locator('[data-recap-detail]')).toHaveText(/^6 caramel au miso, 6 chocolat/);
+  await expect(vignettes.nth(0).locator('.vignette__point')).toHaveCount(7);
+  await page.getByRole('group', { name: 'Sauce à poser' }).getByRole('button', { name: /Citron/ }).click();
+  await page.locator('label.mode', { hasText: 'Une seule sauce' }).click();
+  await expect(page.locator('[data-recap-detail]')).toHaveText('41 citron. Une boîte de 24, une boîte de 12 et une boîte de 6, sauce versée devant vous.');
+  // le récapitulatif garde toutes les boîtes ouvertes
+  await expect(page.locator('[data-apercu] .place')).toHaveCount(42);
+  expect(s.erreurs).toEqual([]);
 });

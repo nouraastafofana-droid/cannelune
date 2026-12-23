@@ -3,11 +3,11 @@
 
 import { ajouter, boites, fixerNombre, MAX, MIN, phraseBoites, pile, quantite, retirer, saisirNombre, type Etat, type Magasin, type TailleBoite } from './commande';
 import { INFOS } from './donnees';
-import { montreBoites, range, type Format, type Rangement } from './disposition';
+import { montreBoites, range, type Format, type Partie, type Rangement } from './disposition';
 import { annoncer, calme, el, large, place, trouve } from './outils';
 import type { Boites3D } from './trois/boites3d';
 
-const PHOTO = {
+export const PHOTO = {
   grande: { src: '/images/boites/grande-prune.webp', alt: 'Boîte prune à anse lilas, pour ' },
   petite: { src: '/images/boites/petite-lilas.webp', alt: 'Boîte lilas très clair à anse prune, pour ' },
 };
@@ -180,14 +180,23 @@ export interface Ouvertes {
   places: HTMLElement[];
 }
 
+/** Hauteur de la plus haute de ces boîtes dessinée seule, en 3D ou en 2D. */
+export function hauteurUne(tailles: readonly TailleBoite[], plan: Plan, troisD?: Boites3D | null): number {
+  if (troisD) return troisD.hauteur(tailles, plan.L, plan.H, plan.max, plan.format, plan.echelle);
+  return Math.max(...[...new Set(tailles)].map((t) => range([t], plan.L, plan.H, plan.max, plan.format, plan.echelle).haut));
+}
+
 /**
  * Dessine les boîtes ouvertes (dos, cannelés, avant) dans `cadre`.
  * Les places sont des boutons si `interactif`, de simples éléments sinon.
+ * Avec `partie`, seules ces boîtes sont dessinées (une à la fois sur téléphone), dans un cadre de hauteur fixe.
  */
-export function dessinerOuvertes(cadre: HTMLElement, e: Etat, plan: Plan, interactif: boolean, troisD?: Boites3D | null): Ouvertes {
-  const tailles = boites(e.boite.length);
+export function dessinerOuvertes(cadre: HTMLElement, e: Etat, plan: Plan, interactif: boolean, troisD?: Boites3D | null, partie?: Partie): Ouvertes {
+  const tailles = partie?.tailles ?? boites(e.boite.length);
   // en 3D, les boîtes sont dessinées par three.js ; ici ne restent que les zones à toucher
-  const r = troisD ? troisD.disposer(e, plan.L, plan.H, plan.max, plan.format, plan.echelle) : range(tailles, plan.L, plan.H, plan.max, plan.format, plan.echelle);
+  const r = troisD
+    ? troisD.disposer(e, plan.L, plan.H, plan.max, plan.format, plan.echelle, partie)
+    : decaler(range(tailles, plan.L, plan.H, plan.max, plan.format, plan.echelle, undefined, partie?.haut), partie?.debut ?? 0);
   cadre.classList.toggle('ouvertes--3d', Boolean(troisD));
   const dos = troisD ? [] : r.caisses.map((c) => {
     const d = el('div', { class: 'caisse' }, el('img', { src: '/images/logo/cannelune-prune.svg', alt: '', width: 1212, height: 238 }));
@@ -225,6 +234,11 @@ export function dessinerOuvertes(cadre: HTMLElement, e: Etat, plan: Plan, intera
   if (plan.H === Infinity || plan.format === 'telephone') cadre.style.height = `${r.haut}px`;
   else cadre.style.removeProperty('height');
   return { rangement: r, places };
+}
+
+/** Les places d'une partie de la commande portent l'index de leur cannelé dans toute la commande. */
+function decaler(r: Rangement, debut: number): Rangement {
+  return debut ? { ...r, places: r.places.map((p) => ({ ...p, index: p.index + debut })) } : r;
 }
 
 /** Met à jour une place sans tout redessiner (et la fait se soulever un instant). */
