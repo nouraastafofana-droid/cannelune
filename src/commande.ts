@@ -86,12 +86,42 @@ export function retirer(e: Etat): Etat {
   return { ...e, boite: e.boite.slice(0, -1), choisi: garde(e.choisi, e.boite.length - 1), numero: 0 };
 }
 
-/** Fixe directement le nombre (borné), en complétant avec la sauce en main. */
+/**
+ * Fixe directement le nombre (borné). Diminuer enlève les derniers et garde les autres.
+ * Les cannelés ajoutés prennent la sauce en main en « Une seule sauce »,
+ * et prolongent la répartition en cours en « Un peu de tout ».
+ */
 export function fixerNombre(e: Etat, n: number): Etat {
   const m = borne(n);
   if (m === e.boite.length) return e;
-  const boite = m < e.boite.length ? e.boite.slice(0, m) : [...e.boite, ...Array<Sauce>(m - e.boite.length).fill(e.pinceau)];
-  return { ...e, boite, choisi: garde(e.choisi, m), numero: 0 };
+  if (m < e.boite.length) return { ...e, boite: e.boite.slice(0, m), choisi: garde(e.choisi, m), numero: 0 };
+  const ajout = e.mode === 'mix'
+    ? repartir(m, Math.max(0, e.tirage - 1)).slice(e.boite.length)
+    : Array<Sauce>(m - e.boite.length).fill(e.pinceau);
+  return { ...e, boite: [...e.boite, ...ajout], numero: 0 };
+}
+
+export const TROP = "On s'arrête à 50, c'est déjà une belle fournée.";
+
+export interface Saisie {
+  /** le nombre retenu, toujours entre 1 et 50 */
+  nombre: number;
+  /** message à montrer et à annoncer, vide s'il n'y a rien à dire */
+  message: string;
+}
+
+/**
+ * Ce qu'on a tapé (ou collé) dans le grand nombre.
+ * Chiffres seulement, espaces tolérés autour et entre les milliers ; « 12,5 » garde 12.
+ * Vide, 0 ou autre chose que des chiffres : l'ancien nombre revient. Au-dessus de 50 : 50, avec un mot.
+ */
+export function saisirNombre(texte: string, ancien: number): Saisie {
+  const t = texte.replace(/[\s\u00a0\u202f]/g, '');
+  const m = /^(\d+)(?:[.,]\d*)?$/.exec(t);
+  const n = m ? Number(m[1]) : 0;
+  if (!(n >= MIN)) return { nombre: borne(ancien), message: '' };
+  if (n > MAX) return { nombre: MAX, message: TROP };
+  return { nombre: n, message: '' };
 }
 
 /**

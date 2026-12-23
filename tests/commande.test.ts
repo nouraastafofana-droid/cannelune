@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   aide, AIDE, ajouter, boites, choisirComptoir, choisirMode, melanger, repartir, choisirSauce, commander, creerMagasin, etatInitial, fixerNombre,
-  modifier, nommerBoites, phraseBoites, placesLibres, poser, prendre, recapituler, retirer, SAUCES,
-  tirerNumero, type Etat, type Sauce,
+  modifier, nommerBoites, phraseBoites, placesLibres, poser, prendre, recapituler, retirer, saisirNombre, SAUCES,
+  tirerNumero, TROP, type Etat, type Sauce,
 } from '../src/commande';
 
 const avec = (n: number): Etat => fixerNombre(etatInitial(), n);
@@ -242,6 +242,63 @@ describe('modes : « Une seule sauce » et « Un peu de tout »', () => {
     const f = retirer(poser(etatInitial(), 16));
     expect(f.choisi).toBe(-1);
     expect(fixerNombre(poser(etatInitial(), 10), 5).choisi).toBe(-1);
+  });
+});
+
+describe('nombre tapé au clavier', () => {
+  const cas: [string, string, number, number, string][] = [
+    ['1', '1', 17, 1, ''],
+    ['17', '17', 5, 17, ''],
+    ['50', '50', 17, 50, ''],
+    ['51', '51', 17, 50, TROP],
+    ['0', '0', 17, 17, ''],
+    ['vide', '', 17, 17, ''],
+    ['espaces seuls', '   ', 9, 9, ''],
+    ['lettres', 'abc', 17, 17, ''],
+    ['lettres et chiffres', '12a', 17, 17, ''],
+    ['négatif', '-5', 17, 17, ''],
+    ['virgule', '12,5', 17, 12, ''],
+    ['point', '12.5', 17, 12, ''],
+    ['virgule au-dessus de 50', '60,2', 17, 50, TROP],
+    ['collage avec espaces et retour à la ligne', ' 24\n', 17, 24, ''],
+    ['collage avec espace insécable', '2\u00a04', 17, 24, ''],
+    ['collage d’un très grand nombre', '123456789012345678901234567890', 17, 50, TROP],
+    ['zéros devant', '007', 17, 7, ''],
+  ];
+  it.each(cas)('%s', (_, texte, ancien, nombre, message) => {
+    expect(saisirNombre(texte, ancien)).toEqual({ nombre, message });
+  });
+  it('l’ancien nombre revenu reste dans les bornes', () => {
+    expect(saisirNombre('', 0).nombre).toBe(1);
+    expect(saisirNombre('x', 99).nombre).toBe(50);
+  });
+});
+
+describe('fixer le nombre', () => {
+  it('« Une seule sauce » : les ajoutés prennent la sauce en main', () => {
+    const e = fixerNombre(prendre(etatInitial(), 'Pistache'), 30);
+    expect(e.boite).toHaveLength(30);
+    expect(new Set(e.boite)).toEqual(new Set(['Pistache']));
+  });
+  it('« Un peu de tout » : les ajoutés suivent la répartition, les autres ne bougent pas', () => {
+    const m = melanger(etatInitial());
+    const e = fixerNombre(m, 24);
+    expect(e.boite.slice(0, 17)).toEqual(m.boite);
+    expect(e.boite).toEqual(repartir(24, m.tirage - 1));
+    // une deuxième répartition se prolonge elle aussi
+    const m2 = melanger(m);
+    expect(fixerNombre(m2, 40).boite).toEqual(repartir(40, m2.tirage - 1));
+  });
+  it('« Un peu de tout » composé à la main : les cannelés touchés restent, les ajoutés suivent le motif', () => {
+    const c = poser(prendre(poser(etatInitial(), 0), 'Citron'), 0);
+    expect(c.mode).toBe('mix');
+    const e = fixerNombre(c, 20);
+    expect(e.boite.slice(0, 17)).toEqual(c.boite);
+    expect(e.boite.slice(17)).toEqual(repartir(20, 0).slice(17));
+  });
+  it('diminuer enlève les derniers et garde les autres', () => {
+    const m = melanger(etatInitial());
+    expect(fixerNombre(m, 6).boite).toEqual(m.boite.slice(0, 6));
   });
 });
 

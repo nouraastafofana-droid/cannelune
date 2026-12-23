@@ -88,10 +88,10 @@
     <div class="boites__vitrine" data-vitrine></div>
     <div class="compteur">
       <button type="button" class="compteur__bouton" aria-label="Retirer un cannelé" data-moins>−</button>
-      <output class="compteur__nombre" aria-live="polite" data-nombre>17</output>
+      <input class="compteur__nombre" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" spellcheck="false" aria-label="Nombre de cannelés, de 1 à 50" aria-describedby="phrase-boites" value="17" data-nombre>
       <button type="button" class="compteur__bouton" aria-label="Ajouter un cannelé" data-plus>+</button>
     </div>
-    <p class="boites__phrase" data-phrase-boites>Une boîte de 12 et une boîte de 6. Il reste une place, ce serait dommage de la laisser vide.</p>
+    <p class="boites__phrase" id="phrase-boites" data-phrase-boites>Une boîte de 12 et une boîte de 6. Il reste une place, ce serait dommage de la laisser vide.</p>
     <p class="lien-etape"><a href="#composer">Mélanger les sauces</a></p>
   </div>
 </section>

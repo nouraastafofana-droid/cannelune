@@ -19,10 +19,10 @@ const plus = (page: Page) => page.getByRole('button', { name: 'Ajouter un cannel
 const moins = (page: Page) => page.getByRole('button', { name: 'Retirer un cannelé', exact: true });
 
 async function allerA(page: Page, n: number) {
-  const actuel = Number(await nombre(page).textContent());
+  const actuel = Number(await nombre(page).inputValue());
   const b = n > actuel ? plus(page) : moins(page);
   for (let i = 0; i < Math.abs(n - actuel); i++) await b.click();
-  await expect(nombre(page)).toHaveText(String(n));
+  await expect(nombre(page)).toHaveValue(String(n));
 }
 
 test.beforeEach(async ({ page }) => { await page.goto('/'); });
@@ -83,10 +83,103 @@ test('nombres, boîtes, places libres et accords', async ({ page }) => {
     await expect(page.locator('[data-recap-titre]')).toHaveText(`${n > 1 ? `${n} cannelés` : 'Un cannelé'} à retirer aux Arcades`);
   }
   await plus(page).click({ force: true }); // bouton inactif à 50 : rien ne doit bouger
-  await expect(nombre(page)).toHaveText('50');
+  await expect(nombre(page)).toHaveValue('50');
   await allerA(page, 1);
   await moins(page).click({ force: true });
-  await expect(nombre(page)).toHaveText('1');
+  await expect(nombre(page)).toHaveValue('1');
+});
+
+test('taper le nombre au clavier', async ({ page }) => {
+  const s = surveiller(page);
+  const champ = page.getByRole('textbox', { name: 'Nombre de cannelés, de 1 à 50' });
+  const vitrine = page.locator('[data-vitrine] img');
+  await expect(champ).toHaveAttribute('inputmode', 'numeric');
+  // toucher le nombre le sélectionne : on tape par-dessus, les boîtes attendent la validation
+  await champ.click();
+  await expect.poll(() => champ.evaluate((e: HTMLInputElement) => [e.selectionStart, e.selectionEnd])).toEqual([0, 2]);
+  await page.keyboard.type('2');
+  await expect(champ).toHaveValue('2');
+  await expect(phrase(page)).toHaveText('Une boîte de 12 et une boîte de 6. Il reste une place, ce serait dommage de la laisser vide.');
+  await page.keyboard.type('4');
+  await page.keyboard.press('Enter');
+  await expect(phrase(page)).toHaveText("24, pile ce qu'il fallait. Une boîte de 24, pleine à ras bord.");
+  await expect(vitrine).toHaveCount(1);
+  await expect(page.locator('[data-recap-titre]')).toHaveText('24 cannelés à retirer aux Arcades');
+  // lettres et virgule refusées à la frappe
+  await champ.fill('');
+  await page.keyboard.type('1a,7');
+  await expect(champ).toHaveValue('17');
+  // Échap annule
+  await page.keyboard.press('Escape');
+  await expect(champ).toHaveValue('24');
+  // au-dessus de 50 : 50, avec un mot
+  await page.keyboard.type('51');
+  await page.keyboard.press('Enter');
+  await expect(champ).toHaveValue('50');
+  await expect(phrase(page)).toHaveText("On s'arrête à 50, c'est déjà une belle fournée.");
+  await expect(page.locator('[role="status"]')).toContainText("On s'arrête à 50");
+  // vide ou 0 : l'ancien nombre revient ; toucher ailleurs valide aussi
+  await champ.fill('0');
+  await page.locator('#titre-boites').click();
+  await expect(champ).toHaveValue('50');
+  await champ.fill('');
+  await page.locator('#titre-boites').click();
+  await expect(champ).toHaveValue('50');
+  // collage : « 6 » passe, « 12,5 » donne 12, des lettres ne changent rien
+  const coller = (texte: string) => champ.evaluate((e, t) => {
+    const d = new DataTransfer();
+    d.setData('text/plain', t);
+    e.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true }));
+  }, texte);
+  await champ.click();
+  await coller(' 6 ');
+  await expect(champ).toHaveValue('6');
+  await page.keyboard.press('Enter');
+  await expect(phrase(page)).toHaveText("6, pile ce qu'il fallait. Une boîte de 6, pleine à ras bord.");
+  await champ.click();
+  await coller('12,5');
+  await page.keyboard.press('Enter');
+  await expect(champ).toHaveValue('12');
+  await champ.click();
+  await coller('douze');
+  await expect(champ).toHaveValue('12');
+  expect(s.erreurs).toEqual([]);
+});
+
+test('rester appuyé sur + fait défiler de plus en plus vite', async ({ page }) => {
+  await page.locator('#boites').scrollIntoViewIfNeeded();
+  const b = await plus(page).boundingBox();
+  if (!b) throw new Error('bouton introuvable');
+  // note l'heure de chaque changement du nombre pendant l'appui
+  const releve = page.evaluate(() => new Promise<number[]>((ok) => {
+    const champ = document.querySelector<HTMLInputElement>('[data-nombre]')!;
+    const temps: number[] = [];
+    let v = champ.value;
+    const t0 = performance.now();
+    const lire = () => {
+      if (champ.value !== v) { v = champ.value; temps.push(performance.now()); }
+      if (performance.now() - t0 < 2500) requestAnimationFrame(lire); else ok(temps);
+    };
+    lire();
+  }));
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(2000);
+  await page.mouse.up();
+  const temps = await releve;
+  const apres = await nombre(page).inputValue();
+  await page.waitForTimeout(600);
+  // le relâchement arrête tout : ni pas de plus, ni clic compté en trop
+  await expect(nombre(page)).toHaveValue(apres);
+  expect(temps.length).toBeGreaterThan(8);
+  const ecarts = temps.slice(1).map((t, i) => t - temps[i]!);
+  const moyenne = (l: number[]) => l.reduce((x, y) => x + y, 0) / l.length;
+  expect(moyenne(ecarts.slice(-3))).toBeLessThan(moyenne(ecarts.slice(0, 3)));
+  // jusqu'à 50, pas plus loin
+  await page.mouse.down();
+  await page.waitForTimeout(4000);
+  await page.mouse.up();
+  await expect(nombre(page)).toHaveValue('50');
 });
 
 test('composer : une seule sauce, un peu de tout, un cannelé, place vide', async ({ page, isMobile }, info) => {
@@ -110,7 +203,7 @@ test('composer : une seule sauce, un peu de tout, un cannelé, place vide', asyn
   await expect(detail).toHaveText('16 citron et 1 pistache. Une boîte de 12 et une boîte de 6, sauce versée devant vous.');
   // ajouter un cannelé lui donne la sauce en main
   await atelier.getByRole('button', { name: 'Place libre, ajouter un cannelé' }).click();
-  await expect(nombre(page)).toHaveText('18');
+  await expect(nombre(page)).toHaveValue('18');
   await expect(atelier.getByRole('button', { name: 'Cannelé 18, pistache' })).toBeVisible();
   // en « Un peu de tout », le Nappomatic ne change que la sauce en main
   await page.getByRole('group', { name: 'Choisir une sauce' }).getByRole('button', { name: 'Framboise et Timut' }).click();
@@ -207,7 +300,7 @@ test('clics rapides et répétés sans blocage', async ({ page }) => {
   await napper.click();
   await expect(napper).toHaveText('Recommencer', { timeout: 15_000 });
   for (let i = 0; i < 40; i++) await plus(page).click({ delay: 0, force: true });
-  await expect(nombre(page)).toHaveText('50');
+  await expect(nombre(page)).toHaveValue('50');
   const commander = page.locator('[data-commander]');
   for (let i = 0; i < 7; i++) await commander.click({ delay: 0 });
   await expect(commander).toHaveText('Modifier ma commande');
