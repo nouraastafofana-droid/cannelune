@@ -1,0 +1,9 @@
+// Publication sur Cloudflare Workers : site statique, aucun code serveur.
+// Les en-têtes de sécurité viennent de public/_headers, copié dans dist/.
+{
+  "name": "cannelune",
+  "compatibility_date": "2026-12-23",
+  "assets": {
+    "directory": "./dist"
+  }
+}

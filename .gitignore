@@ -7,3 +7,4 @@ playwright-report/
 
 # le .gitignore global ignore /public/ : ici, c'est le site
 !/public/
+.wrangler/
