@@ -4,6 +4,8 @@ Site d'une page pour Cannelune, une marque de cannelés **fictive**. Un seul can
 
 Projet de portfolio (design et front). Les images sont générées par IA.
 
+**Voir le site : [cannelune.portfolio01.workers.dev](https://cannelune.portfolio01.workers.dev/)**
+
 ## Le parcours
 
 1. **Accueil** : le cannelé nature tourne doucement et suit la souris ou le doigt.
