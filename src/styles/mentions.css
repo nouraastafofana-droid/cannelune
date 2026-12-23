@@ -1,0 +1,46 @@
+/* Page des mentions légales : le papier, les couleurs et les polices du site, sans script. */
+@import './base.css';
+
+body { text-align: left; }
+
+.entete {
+  display: flex;
+  justify-content: center;
+  padding: 28px 24px 0;
+}
+.retour {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  text-underline-offset: 4px;
+}
+.retour img { width: 168px; }
+
+.legal {
+  box-sizing: border-box;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 40px 24px 72px;
+}
+.legal h1 {
+  margin: 0 0 8px;
+  font: 400 40px/1.2 var(--stoke);
+  text-align: center;
+  text-wrap: balance;
+}
+.legal h2 {
+  margin: 36px 0 8px;
+  font: 400 23px/1.3 var(--stoke);
+}
+.legal p + p { margin-top: 12px; }
+.legal a { text-underline-offset: 3px; overflow-wrap: anywhere; }
+.legal .date { margin-top: 44px; font-size: 15px; opacity: 0.75; }
+
+@media (min-width: 900px) {
+  .entete { padding-top: 44px; }
+  .legal { padding: 56px 24px 96px; }
+  .legal h1 { font-size: 52px; }
+  .legal h2 { font-size: 26px; }
+}

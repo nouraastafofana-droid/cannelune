@@ -315,3 +315,25 @@ test('animations réduites : nappage terminé tout de suite', async ({ page }) =
   const anim = await page.evaluate(() => getComputedStyle(document.querySelector('.ticket') as Element).animationName);
   expect(anim).toBe('none');
 });
+
+test('mentions légales : un seul lien dans la note, une page sans script', async ({ browser, page }) => {
+  const lien = page.locator('.mention').getByRole('link', { name: 'Mentions légales' });
+  await expect(page.locator('.mention')).toHaveText("Conçu par Nour F. Cannelune est une marque fictive, créée pour un portfolio. Images générées par IA, aucune commande n'est transmise. Mentions légales");
+  await expect(page.getByRole('link', { name: 'Mentions légales' })).toHaveCount(1);
+  await lien.click();
+  await expect(page).toHaveURL(/\/mentions-legales$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mentions légales');
+  await page.getByRole('link', { name: 'Retour à Cannelune' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  // la page se lit sans JavaScript, n'est pas indexée et ne demande rien à un autre domaine
+  const c = await browser.newContext({ javaScriptEnabled: false });
+  const p = await c.newPage();
+  const s = surveiller(p);
+  await p.goto('/mentions-legales');
+  await expect(p.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+  await expect(p.locator('script')).toHaveCount(0);
+  await expect(p.getByRole('heading', { level: 2 })).toHaveText(['Qui publie ce site', "Qui l'héberge", 'Un projet fictif', 'Vos données', 'Création et crédits']);
+  expect(s.erreurs).toEqual([]);
+  expect(s.externes).toEqual([]);
+  await c.close();
+});

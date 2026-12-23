@@ -32,7 +32,10 @@ export default defineConfig({
     target: 'es2022',
     modulePreload: { polyfill: false },
     assetsInlineLimit: 0,
-    cssCodeSplit: false,
+    // une feuille par page : le site garde la sienne, les mentions légales n'ont que le strict nécessaire
+    cssCodeSplit: true,
+    // deux pages : le site et ses mentions légales
+    rolldownOptions: { input: { index: 'index.html', 'mentions-legales': 'mentions-legales.html' } },
   },
   test: { include: ['tests/**/*.test.ts'] },
 });

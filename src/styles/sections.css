@@ -389,6 +389,8 @@
   mask: radial-gradient(circle 8px at 50% 100%, transparent 96%, #000) 50% 0 / 22px 100% repeat-x;
 }
 .mention { margin-top: 32px; font-size: 15px; color: var(--mention); }
+.mention a { color: inherit; text-underline-offset: 3px; }
+.mention a:hover { color: var(--texte-sur-prune); }
 
 /* le ticket sort de la fente par à-coups, la lune le tamponne, les boîtes se posent */
 .ferme { transform-origin: 50% 90%; }
