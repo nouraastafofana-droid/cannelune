@@ -420,26 +420,26 @@ test('intro : un clic la passe', async ({ page }) => {
   expect(s.erreurs).toEqual([]);
 });
 
-test('barre fine : absente en haut et en descendant, présente en remontant', async ({ page }) => {
+test('barre fine : absente sur l\'accueil, toujours là ensuite', async ({ page }) => {
   const s = surveiller(page);
   const barre = page.locator('[data-barre]');
   await expect(barre).toBeHidden();
   const { height } = page.viewportSize()!;
   await page.mouse.move(100, height / 2);
+  // en descendant comme en remontant, elle reste là une fois l'accueil quitté
   for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, 300); await page.waitForTimeout(80); }
-  await expect(barre).toBeHidden();
-  for (let i = 0; i < 2; i++) { await page.mouse.wheel(0, -60); await page.waitForTimeout(80); }
+  await expect(barre).toBeVisible();
+  await page.mouse.wheel(0, -60);
   await expect(barre).toBeVisible();
   await barre.getByRole('link', { name: 'Adresses' }).click();
   await expect(page.locator('#titre-adresses')).toBeInViewport();
-  await expect(barre).toBeHidden();
-  // le défilement animé vers la section doit être fini avant de remonter
-  let y = -1;
-  await expect.poll(async () => { const a = y; y = await page.evaluate(() => scrollY); return y === a; }, { intervals: [250] }).toBe(true);
-  await page.mouse.wheel(0, -60);
   await expect(barre).toBeVisible();
+  await expect(barre.getByRole('link', { name: 'Adresses' })).toHaveAttribute('aria-current', 'true');
   await barre.getByRole('link', { name: 'Retour en haut' }).click();
   await expect(page.locator('.accueil__logo')).toBeInViewport();
   await expect(barre).toBeHidden();
+  // arrivée directe sur une section : la barre est déjà là
+  await page.goto('/#boites');
+  await expect(barre).toBeVisible();
   expect(s.erreurs).toEqual([]);
 });
