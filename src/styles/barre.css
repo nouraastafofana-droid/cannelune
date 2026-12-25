@@ -1,0 +1,37 @@
+/* Barre fine en haut de l'écran, montrée par la classe `barre-visible` sur <html>. */
+:root { --barre: 50px; }
+
+.barre {
+  position: fixed; inset: 0 0 auto; z-index: 5;
+  box-sizing: border-box; height: var(--barre);
+  padding-inline: max(16px, calc((100vw - 1440px) / 2 + 80px));
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background-color: var(--papier); border-bottom: 1px solid #d9ccd9;
+  visibility: hidden; translate: 0 -100%;
+  transition: translate .26s cubic-bezier(.3, 0, .2, 1), visibility 0s .26s;
+}
+.barre-visible .barre { visibility: visible; translate: 0 0; transition: translate .26s cubic-bezier(.2, .7, .2, 1), visibility 0s; }
+.barre__lune { display: grid; place-items: center; width: 44px; height: 44px; margin-left: -10px; }
+.barre__lune img { width: auto; height: 28px; }
+.barre__liens { display: flex; gap: clamp(12px, 4.6vw, 36px); }
+.barre__liens a {
+  display: flex; align-items: center; min-height: 44px;
+  font-size: clamp(14px, 3.9vw, 16px); white-space: nowrap; text-decoration: none;
+}
+.barre__liens a[aria-current] { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 6px; }
+
+/* la rangée de sauces de « Composer », collée en haut, laisse la place à la barre */
+.pinceaux { transition: top .26s cubic-bezier(.2, .7, .2, 1); }
+.barre-visible .pinceaux { top: calc(var(--barre) - 1px); }
+
+/* sur téléphone, les titres touchent le haut de leur section : un peu d'air sous la barre */
+@media (max-width: 899.98px) {
+  .barre-visible :is(#nappomatic, #boites, #adresses) { scroll-margin-top: 20px; }
+}
+@media (min-width: 900px) {
+  :root { --barre: 56px; }
+  .barre { padding-inline: calc(80 / 1440 * min(100vw, 1600px) + max(0px, (100vw - 1600px) / 2)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .barre, .barre-visible .barre, .pinceaux { transition: none; }
+}
