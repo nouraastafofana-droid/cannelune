@@ -1,6 +1,8 @@
 import './styles/base.css';
 import './styles/sections.css';
+import './styles/intro.css';
 import { creerMagasin } from './commande';
+import { jouerIntro } from './intro';
 import { initAccueil } from './accueil';
 import { initGlobePlat } from './globe-plat';
 import { initNappomatic } from './nappomatic';
@@ -12,7 +14,8 @@ import { webglDisponible } from './trois/webgl';
 
 const magasin = creerMagasin();
 
-initAccueil();
+// le balancement commence une fois l'intro terminée (tout de suite si elle ne joue pas)
+void jouerIntro().then(initAccueil);
 const arreterGlobePlat = initGlobePlat(magasin);
 initNappomatic(magasin);
 initBoites(magasin);

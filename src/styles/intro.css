@@ -1,0 +1,35 @@
+/* Intro : posée au-dessus du site, visible seulement avec la classe `intro-joue`. */
+
+@property --intro-r { syntax: '<length>'; inherits: false; initial-value: 0px; }
+
+.intro { display: none; }
+.intro-joue .intro { display: block; position: fixed; inset: 0; z-index: 100; overflow: hidden; cursor: pointer; }
+.intro__nuit {
+  position: absolute; inset: 0;
+  background: #120710;
+  -webkit-mask-image: radial-gradient(circle at var(--intro-x, 50%) var(--intro-y, 50%), transparent var(--intro-r), #000 calc(var(--intro-r) + 1px));
+  mask-image: radial-gradient(circle at var(--intro-x, 50%) var(--intro-y, 50%), transparent var(--intro-r), #000 calc(var(--intro-r) + 1px));
+}
+.intro__lune {
+  --cote: min(124vh, 139vw);
+  position: absolute; left: calc(50% - var(--cote) / 2); top: calc(50% - var(--cote) / 2);
+  width: var(--cote); height: var(--cote); max-width: none;
+  -webkit-mask-image: radial-gradient(closest-side, #000 84%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 84%, transparent 100%);
+}
+.intro__photo { position: absolute; max-width: none; opacity: 0; will-change: transform; }
+.intro__passer {
+  position: absolute; right: 16px; bottom: 16px; padding: 14px 16px;
+  border: 0; background: none; color: #e9dfe9; font: 400 16px/1.2 var(--fahkwang); cursor: pointer;
+}
+.intro-arrive .intro__passer { opacity: 0; }
+
+/* le logo, le menu et le texte arrivent quand le cannelé se pose */
+.intro-joue :is(.accueil__logo, .menu, .accueil__texte) { opacity: 0; translate: 0 14px; }
+.intro-joue.intro-arrive :is(.accueil__logo, .menu, .accueil__texte) {
+  opacity: 1; translate: 0 0;
+  transition: opacity .42s ease-out, translate .42s cubic-bezier(.2, .7, .2, 1);
+}
+
+/* un seul cannelé à l'écran pendant qu'il se pose */
+.intro-joue.intro-pose .accueil__cannele { visibility: hidden; }

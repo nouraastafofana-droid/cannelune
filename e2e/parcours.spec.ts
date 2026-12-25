@@ -25,7 +25,7 @@ async function allerA(page: Page, n: number) {
   await expect(nombre(page)).toHaveValue(String(n));
 }
 
-test.beforeEach(async ({ page }) => { await page.goto('/'); });
+test.beforeEach(async ({ page }) => { await page.goto('/#accueil'); }); // avec une ancre, l'intro ne joue pas
 
 test('les six sauces et « Nature » au Nappomatic, nappage jusqu’au bout', async ({ page }) => {
   const s = surveiller(page);
@@ -384,5 +384,38 @@ test('téléphone : une boîte ouverte à la fois, les autres en vignettes', asy
   await expect(page.locator('[data-recap-detail]')).toHaveText('41 citron. Une boîte de 24, une boîte de 12 et une boîte de 6, sauce versée devant vous.');
   // le récapitulatif garde toutes les boîtes ouvertes
   await expect(page.locator('[data-apercu] .place')).toHaveCount(42);
+  expect(s.erreurs).toEqual([]);
+});
+
+test('intro : elle joue à l’arrivée sur /, puis laisse la place au site', async ({ page }) => {
+  const s = surveiller(page);
+  await page.goto('/');
+  const intro = page.locator('[data-intro]');
+  await expect(page.locator('html')).toHaveClass(/intro-joue/);
+  await expect(intro).toBeVisible();
+  // la vidéo de la lune avance
+  await expect.poll(() => page.locator('[data-intro-video]').evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 5_000 }).toBeGreaterThan(0.3);
+  // puis le cannelé se pose et l'intro disparaît
+  await expect(intro).toHaveCount(0, { timeout: 12_000 });
+  await expect(page.locator('html')).not.toHaveClass(/intro/);
+  await expect(page.locator('.accueil__logo')).toBeVisible();
+  await expect(page.locator('.accueil__texte')).toHaveCSS('opacity', '1');
+  // en rechargeant, elle ne rejoue pas
+  await page.reload();
+  await expect(page.locator('html')).not.toHaveClass(/intro-joue/);
+  await expect(intro).toHaveCount(0);
+  expect(s.erreurs).toEqual([]);
+  expect(s.externes).toEqual([]);
+});
+
+test('intro : un clic la passe', async ({ page }) => {
+  const s = surveiller(page);
+  await page.goto('/');
+  const intro = page.locator('[data-intro]');
+  await expect(intro).toBeVisible();
+  await page.mouse.click(40, 200);
+  await expect(intro).toHaveCount(0, { timeout: 1_500 });
+  await expect(page.locator('html')).not.toHaveClass(/intro/);
+  await expect(page.locator('.accueil__logo')).toBeVisible();
   expect(s.erreurs).toEqual([]);
 });
